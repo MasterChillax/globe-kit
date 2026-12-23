@@ -1,5 +1,6 @@
 import type { Exposure, Platform, Provider, Registry, Role, Usage } from './types';
 import { deniedReason } from './registry';
+import { recentImageryOf, type RecentImagery } from './recent';
 
 export interface AppProfile {
   app: string;
@@ -51,6 +52,8 @@ export interface ResolvedStack {
   /** Ordered bottom → top; insert them under the labels with anchors.insertUnderLabels. */
   layers: RasterLayerSpec[];
   terrain: { source: string; exaggeration: number } | null;
+  /** Daily imagery the app may offer. Not in `sources`: it needs a date first (newestPicture). */
+  recent: RecentImagery[];
   /** Every included provider's credit — for THIRD_PARTY_NOTICES and tests, not for the attribution control. */
   attribution: string[];
   /**
@@ -88,7 +91,7 @@ function gate(p: Provider, profile: AppProfile, registry: Registry): DropReason 
 
 /** Pure: registry + profile → the exact sources/layers an app may ship. Nothing else decides what is on the map. */
 export function resolveStack(registry: Registry, profile: AppProfile): ResolvedStack {
-  const out: ResolvedStack = { styleUrl: '', sources: {}, layers: [], terrain: null, attribution: [], customAttribution: [], styleFallbacks: [], included: [], dropped: [] };
+  const out: ResolvedStack = { styleUrl: '', sources: {}, layers: [], terrain: null, recent: [], attribution: [], customAttribution: [], styleFallbacks: [], included: [], dropped: [] };
   const rasters: { order: number; p: Provider }[] = [];
   for (const p of registry.providers) {
     const reason = gate(p, profile, registry);
@@ -98,6 +101,7 @@ export function resolveStack(registry: Registry, profile: AppProfile): ResolvedS
     }
     out.included.push(p.id);
     if (!out.attribution.includes(p.attribution)) out.attribution.push(p.attribution);
+    if (p.role === 'recent') { out.recent.push(recentImageryOf(p)); continue; }
     const key = p.keyRequired ? profile.keys(p.keyRequired) : undefined;
     if (p.kind === 'vector-style') {
       if (p.fallback) { out.styleFallbacks.push({ id: p.id, styleUrl: p.styleUrl!, keyRequired: p.keyRequired, attribution: p.attribution }); continue; }

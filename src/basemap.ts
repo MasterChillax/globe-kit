@@ -1,0 +1,260 @@
+import { firstSymbolLayerId } from './anchors';
+import type { DropReason, RasterLayerSpec, RasterSourceSpec, ResolvedStack } from './resolve-stack';
+import type { Role } from './types';
+
+/**
+ * One basemap for every app: which imagery is drawn at which zoom, under which tone, and what the vector map gives
+ * up while it is. Pure: an app builds its style from `style()` and sends `states()` to the live map on a switch, so
+ * both come from the same rule. Rules and numbers were measured on the Jarvis globe (master-jarvis #755, #783, #793, #824).
+ */
+export type BasemapView = 'dark' | 'satellite' | 'auto' | 'night';
+/** `muted` keeps an app's own marks and names readable on a photo; `full` is the photo as served. */
+export type PhotoTone = 'muted' | 'full';
+export interface BasemapChoice {
+  view: BasemapView;
+  tone?: PhotoTone;
+  /** Show the Korean photo. Only pass true while koreaPhotoFits() says the whole view lies inside it. */
+  korea?: boolean;
+}
+
+export const BASEMAP_IDS = {
+  overview: 'std-overview', satellite: 'std-satellite', satelliteNear: 'std-satellite-near', korea: 'std-korea-satellite',
+  night: 'std-night', relief: 'std-hillshade', buildings: 'std-buildings-3d',
+} as const;
+
+/**
+ * Esri World Imagery is two photo products in one pyramid: tiles to z10 are one, from z11 another. From one source
+ * MapLibre fills a tile still loading with its parent, the other product, and paints rectangles of both. Each product
+ * gets its own source, and the near one fades in above the zoom where a settled view already holds only near tiles.
+ */
+export const PHOTO_BANDS = { farTileMaxzoom: 10, nearTileMinzoom: 11, fade: [10.6, 11.2] } as const;
+/** In the automatic view the map is dark from afar and a photo near a facility. */
+export const AUTO_FADE = [11.5, 12.5] as const;
+/** V-World's own tiles change photo and season with zoom: one photo inland from z11, and the next one from z15. Next to
+ * Esri it may only stand where it stays one product. */
+export const KOREA_FROM = { alone: 11, overEsri: 15 } as const;
+export const PHOTO_TONES = {
+  full: { saturation: 0, brightnessMax: 1 },
+  muted: { saturation: -0.35, brightnessMax: 0.72 },
+} as const;
+/** Above the fade the far photo is only what a missing near tile shows; muted, it reads as haze and not as a patch. */
+const FAR_BACKDROP = { saturation: -0.4, brightnessMax: 0.82 } as const;
+/** Road lines are styled for the dark map; at full strength they are thick dark stripes on a photo. */
+export const PHOTO_LINE_OPACITY = 0.35;
+const BUILDINGS_FROM = 14;
+const MAX_ZOOM = 24;
+
+export interface StyleLayer {
+  id: string; type: string; source?: string; 'source-layer'?: string; minzoom?: number; maxzoom?: number;
+  layout?: Record<string, unknown>; paint?: Record<string, unknown>; [key: string]: unknown;
+}
+export interface BasemapStyle { sources: Record<string, unknown>; layers: StyleLayer[]; [key: string]: unknown }
+
+/** What one layer is under a choice. `paint` holds only the properties the basemap rule owns. */
+export interface LayerState { id: string; visibility: 'visible' | 'none'; minzoom: number; maxzoom: number; paint: Record<string, unknown> }
+
+/** The part of a MapLibre map a switch needs. */
+export interface BasemapMap {
+  setLayoutProperty(id: string, name: string, value: unknown): unknown;
+  setPaintProperty(id: string, name: string, value: unknown): unknown;
+  setLayerZoomRange(id: string, minzoom: number, maxzoom: number): unknown;
+}
+
+export interface Basemap {
+  style(choice: BasemapChoice): BasemapStyle;
+  states(choice: BasemapChoice): LayerState[];
+  /** Zoom ranges in which a photo covers the map. */
+  photoZooms(choice: BasemapChoice): ZoomRange[];
+}
+
+export type ZoomRange = readonly [from: number, to: number];
+
+/** What is left of a layer's zooms once the photos are taken out. A photo range always reaches one end of what is
+ * left of it, so one range remains, or none. */
+function outside(range: ZoomRange, photos: readonly ZoomRange[]): ZoomRange | null {
+  let [from, to] = range;
+  for (const [start, end] of photos) {
+    if (start <= from) from = Math.max(from, end);
+    else to = Math.min(to, start);
+  }
+  return from < to ? [from, to] : null;
+}
+
+const rangeOf = (layer: { minzoom?: number; maxzoom?: number }): ZoomRange => [layer.minzoom ?? 0, layer.maxzoom ?? MAX_ZOOM];
+const isRoadLine = (layer: StyleLayer): boolean =>
+  layer.type === 'line' && (layer['source-layer'] === 'transportation' || layer['source-layer'] === 'aeroway');
+
+function buildingLayer(layers: readonly StyleLayer[]): StyleLayer | null {
+  const template = layers.find((l) => l['source-layer'] === 'building' && l.source);
+  if (!template?.source) return null;
+  const metres = (name: string): unknown[] => ['coalesce', ['get', name], 0];
+  return {
+    id: BASEMAP_IDS.buildings, type: 'fill-extrusion', source: template.source, 'source-layer': 'building', minzoom: BUILDINGS_FROM,
+    filter: ['!=', ['get', 'hide_3d'], true],
+    paint: {
+      'fill-extrusion-color': ['interpolate', ['linear'], metres('render_height'), 0, '#262b31', 60, '#3b434d', 150, '#56616e'],
+      'fill-extrusion-height': metres('render_height'),
+      'fill-extrusion-base': metres('render_min_height'),
+      'fill-extrusion-opacity': 0.9,
+    },
+  };
+}
+
+const RELIEF_PAINT = {
+  'hillshade-exaggeration': 0.45, 'hillshade-illumination-direction': 315,
+  'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': '#59626d', 'hillshade-accent-color': '#15181c',
+};
+
+/** `base` is the fetched vector style, already in the app's own colours and names. */
+export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: { relief?: boolean; buildings?: boolean } = {}): Basemap {
+  const raster = (id: string): RasterLayerSpec | undefined => stack.layers.find((l) => l.id === id);
+  const esri = raster(BASEMAP_IDS.satellite);
+  const korea = raster(BASEMAP_IDS.korea);
+  const overview = raster(BASEMAP_IDS.overview);
+  const night = raster(BASEMAP_IDS.night);
+
+  const sources: Record<string, unknown> = { ...base.sources };
+  const imagery: StyleLayer[] = [];
+  const add = (layer: RasterLayerSpec, source: RasterSourceSpec): void => {
+    sources[layer.source] = source;
+    imagery.push(layer as unknown as StyleLayer);
+  };
+  const sourceOf = (layer: RasterLayerSpec): RasterSourceSpec => stack.sources[layer.source]!;
+
+  const dem = stack.terrain ? stack.sources[stack.terrain.source] : undefined;
+  if (extras.relief !== false && stack.terrain && dem) {
+    const source = `${stack.terrain.source}-shade`;
+    sources[source] = dem;
+    imagery.push({ id: BASEMAP_IDS.relief, type: 'hillshade', source, paint: RELIEF_PAINT });
+  }
+  if (overview) add(overview, sourceOf(overview));
+  if (esri) {
+    add(esri, { ...sourceOf(esri), maxzoom: PHOTO_BANDS.farTileMaxzoom });
+    add({ ...esri, id: BASEMAP_IDS.satelliteNear, source: `${esri.source}-near` }, { ...sourceOf(esri), minzoom: PHOTO_BANDS.nearTileMinzoom });
+  }
+  if (korea) add(korea, sourceOf(korea));
+  if (night) add(night, sourceOf(night));
+
+  const anchor = firstSymbolLayerId(base.layers);
+  const at = anchor === null ? base.layers.length : base.layers.findIndex((l) => l.id === anchor);
+  const above = base.layers.slice(at);
+  const buildings = extras.buildings === false ? null : buildingLayer(base.layers);
+  // Above the last road, or the road would show through the walls; under the names that follow.
+  const afterRoads = above.reduce((found, l, i) => (isRoadLine(l) ? i + 1 : found), 0);
+  const nameAfterRoads = above.findIndex((l, i) => i >= afterRoads && l.type === 'symbol');
+  const standAt = nameAfterRoads < 0 ? above.length : nameAfterRoads;
+  const layers = [...base.layers.slice(0, at), ...imagery, ...above.slice(0, standAt), ...(buildings ? [buildings] : []), ...above.slice(standAt)];
+
+  const koreaFrom = esri ? KOREA_FROM.overEsri : KOREA_FROM.alone;
+  const showsPhoto = (choice: BasemapChoice): boolean => choice.view === 'satellite' || choice.view === 'auto';
+
+  const photoZooms = (choice: BasemapChoice): ZoomRange[] => {
+    if (choice.view === 'night') return night ? [rangeOf(night)] : [];
+    if (!showsPhoto(choice)) return [];
+    const from = choice.view === 'auto' ? AUTO_FADE[0] : 0;
+    if (esri) return [[from, MAX_ZOOM]];
+    return [
+      ...(choice.view === 'satellite' && overview ? [rangeOf(overview)] : []),
+      ...(choice.korea && korea ? [[Math.max(from, koreaFrom), MAX_ZOOM] as const] : []),
+    ];
+  };
+
+  const states = (choice: BasemapChoice): LayerState[] => {
+    const photos = photoZooms(choice);
+    const tone = PHOTO_TONES[choice.tone ?? 'muted'];
+    const isAuto = choice.view === 'auto';
+    const out: LayerState[] = [];
+    const put = (id: string, isOn: boolean, [minzoom, maxzoom]: ZoomRange, paint: Record<string, unknown> = {}): void => {
+      out.push({ id, visibility: isOn ? 'visible' : 'none', minzoom, maxzoom, paint });
+    };
+    const putOutsidePhotos = (layer: StyleLayer): void => {
+      const left = outside(rangeOf(layer), photos);
+      const wasOn = (layer.layout?.visibility ?? 'visible') !== 'none';
+      put(layer.id, wasOn && left !== null, left ?? rangeOf(layer));
+    };
+    const toned = { 'raster-saturation': tone.saturation, 'raster-brightness-max': tone.brightnessMax };
+    const autoOpacity = ['interpolate', ['linear'], ['zoom'], AUTO_FADE[0], 0, AUTO_FADE[1], 1];
+
+    if (overview) put(overview.id, choice.view === 'satellite' && !esri, rangeOf(overview), toned);
+    if (esri) {
+      const [open, whole] = PHOTO_BANDS.fade;
+      const backdrop = (name: 'saturation' | 'brightnessMax'): unknown[] =>
+        ['interpolate', ['linear'], ['zoom'], open, tone[name], whole, Math.min(tone[name], FAR_BACKDROP[name])];
+      const from = isAuto ? AUTO_FADE[0] : 0;
+      // A layer below its minzoom asks for no tiles, so the automatic view spends none of the allowance from afar.
+      put(esri.id, showsPhoto(choice), [from, MAX_ZOOM], {
+        'raster-opacity': isAuto ? autoOpacity : 1, 'raster-saturation': backdrop('saturation'), 'raster-brightness-max': backdrop('brightnessMax'),
+      });
+      put(BASEMAP_IDS.satelliteNear, showsPhoto(choice), [Math.max(from, open), MAX_ZOOM], {
+        'raster-opacity': isAuto ? autoOpacity : ['interpolate', ['linear'], ['zoom'], open, 0, whole, 1], ...toned,
+      });
+    }
+    // V-World's terms forbid changing its content, so its photo is drawn as served, without a tone.
+    if (korea) put(korea.id, showsPhoto(choice) && Boolean(choice.korea), [Math.max(koreaFrom, isAuto ? AUTO_FADE[0] : 0), MAX_ZOOM]);
+    if (night) put(night.id, choice.view === 'night', rangeOf(night));
+
+    for (const layer of above) {
+      if (layer.type === 'fill' || layer.type === 'fill-extrusion') putOutsidePhotos(layer);
+      else if (isRoadLine(layer)) {
+        const own = layer.paint?.['line-opacity'] ?? 1;
+        // An expression cannot sit inside a zoom step, so a road with one of its own keeps it.
+        if (typeof own !== 'number') continue;
+        const faint = Math.min(own, PHOTO_LINE_OPACITY);
+        const steps = photos.flatMap(([from, to]) => [from, faint, ...(to < MAX_ZOOM ? [to, own] : [])]);
+        const opacity = steps.length === 0 ? own : steps[0] === 0 && steps.length === 2 ? faint : ['step', ['zoom'], own, ...steps];
+        put(layer.id, (layer.layout?.visibility ?? 'visible') !== 'none', rangeOf(layer), { 'line-opacity': opacity });
+      }
+    }
+    for (const layer of layers) if (layer.id === BASEMAP_IDS.relief) putOutsidePhotos(layer);
+    // A photo already shows every building, leaning; boxes over it read doubled (owner, master-jarvis #793).
+    if (buildings) putOutsidePhotos(buildings);
+    return out;
+  };
+
+  return {
+    states,
+    photoZooms,
+    style(choice) {
+      const byId = new Map(states(choice).map((s) => [s.id, s]));
+      return {
+        ...base,
+        sources,
+        layers: layers.map((layer) => {
+          const s = byId.get(layer.id);
+          if (!s) return layer;
+          return { ...layer, minzoom: s.minzoom, maxzoom: s.maxzoom, layout: { ...layer.layout, visibility: s.visibility }, paint: { ...layer.paint, ...s.paint } };
+        }),
+      };
+    },
+  };
+}
+
+/** Sends a choice to the live map. The style must have come from the same basemap. */
+export function applyBasemap(map: BasemapMap, states: readonly LayerState[]): void {
+  for (const s of states) {
+    for (const [name, value] of Object.entries(s.paint)) map.setPaintProperty(s.id, name, value);
+    map.setLayerZoomRange(s.id, s.minzoom, s.maxzoom);
+    map.setLayoutProperty(s.id, 'visibility', s.visibility);
+  }
+}
+
+/** Whether the whole view lies inside the Korean photo; a view across its edge would show two maps side by side. */
+export function koreaPhotoFits(stack: ResolvedStack, view: { west: number; south: number; east: number; north: number }): boolean {
+  const layer = stack.layers.find((l) => l.id === BASEMAP_IDS.korea);
+  const bounds = layer && stack.sources[layer.source]?.bounds;
+  return Boolean(bounds && view.west >= bounds[0] && view.south >= bounds[1] && view.east <= bounds[2] && view.north <= bounds[3]);
+}
+
+const FEATURE: Record<Role, string> = {
+  basemap: '지도', overview: '먼 위성 사진', satellite: '위성 사진', night: '야간 영상', 'korea-satellite': '한국 상세 사진',
+  'korea-labels': '한국 상세 이름', terrain: '지형 음영', recent: '최근 위성',
+};
+const REASON: Record<DropReason, string> = {
+  'missing-key': '키 없음', 'consent-required': '서면 동의 필요', 'usage-not-allowed': '용도 밖', 'exposure-not-allowed': '공개 범위 밖',
+  platform: '이 기기 제외', 'denied-host': '금지 호스트',
+};
+
+/** One line per missing feature, so a viewer reads why there is no satellite photo. */
+export function droppedNotes(stack: Pick<ResolvedStack, 'dropped'>): string[] {
+  return [...new Set(stack.dropped.map(({ role, reason }) => `${FEATURE[role]}: ${REASON[reason]}`))];
+}

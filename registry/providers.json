@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-09-17",
+  "updated": "2026-12-23",
   "record": "https://github.com/MasterChillax/kinx-monitor-dashboard/issues/66",
   "providers": [
     {
@@ -101,12 +101,12 @@
       "visibility": "visible",
       "attribution": "Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
       "license": {
-        "name": "ArcGIS Location Platform basemap tiles — API key, 2M tiles/month free then $0.15/1k",
+        "name": "ArcGIS Location Platform basemap tiles — API key, 2M tiles/month free; with pay-as-you-go off (the default) the service stops at the limit until the next cycle",
         "url": "https://location.arcgis.com/pricing/",
         "usage": ["personal", "internal", "commercial"],
         "exposure": ["private", "public"],
         "verified": "2026-09-17",
-        "note": "무키 server.arcgisonline.com 직접 타일은 ToS 밖(denied). 키는 referrer 바인딩. 2026-09-17 Jarvis 실측: 가짜 토큰으로도 ibasemaps-api 가 실제 타일을 냈다(토큰 검증 느슨) — 킷은 토큰 유효성을 검증할 수 없고 라이선스 요건(자기 키)은 그대로다"
+        "note": "무키 server.arcgisonline.com 직접 타일은 ToS 밖(denied). 키는 referrer 바인딩. 배포 앱에는 구독 하나만 쓸 수 있어(E300 2026-11-10 각주 90) 무료 한도는 앱 전체가 나눠 쓴다. 타일을 대량으로 내보내기 금지. 2026-09-17 Jarvis 실측: 가짜 토큰으로도 ibasemaps-api 가 실제 타일을 냈다(토큰 검증 느슨) — 킷은 토큰 유효성을 검증할 수 없고 라이선스 요건(자기 키)은 그대로다"
       },
       "platforms": ["web", "native"],
       "cacheable": false,
@@ -187,6 +187,123 @@
       },
       "platforms": ["web"],
       "cacheable": true,
+      "keyRequired": null
+    },
+    {
+      "id": "gibs-viirs-daily",
+      "kind": "raster",
+      "role": "recent",
+      "tiles": [
+        "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/{DATE}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"
+      ],
+      "tileSize": 256,
+      "maxzoom": 9,
+      "layerMaxzoom": 11,
+      "recent": {
+        "label": "VIIRS(NOAA-20) 날마다, 전 지구",
+        "datesUrl": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/GoogleMapsCompatible_Level9/all/{FROM}--{TO}.xml",
+        "settleDays": 1,
+        "lookbackDays": 0,
+        "blankMaxBytes": 0
+      },
+      "attribution": "NASA GIBS · VIIRS NOAA-20",
+      "license": {
+        "name": "NASA GIBS imagery — acknowledgement requested",
+        "url": "https://nasa-gibs.github.io/gibs-api-docs/",
+        "usage": [
+          "personal",
+          "internal",
+          "commercial"
+        ],
+        "exposure": [
+          "private",
+          "public"
+        ],
+        "verified": "2026-12-23",
+        "note": "NOAA-20 is used because SNPP ended 2026-11-02 and MODIS Terra 2026-12-02 in the service (read 2026-12-23)"
+      },
+      "platforms": [
+        "web"
+      ],
+      "cacheable": false,
+      "keyRequired": null
+    },
+    {
+      "id": "gibs-hls-s30",
+      "kind": "raster",
+      "role": "recent",
+      "tiles": [
+        "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_S30_Nadir_BRDF_Adjusted_Reflectance/default/{DATE}/GoogleMapsCompatible_Level12/{z}/{y}/{x}.png"
+      ],
+      "tileSize": 256,
+      "maxzoom": 12,
+      "layerMaxzoom": 14,
+      "recent": {
+        "label": "HLS Sentinel-2, 30 m급",
+        "datesUrl": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/HLS_S30_Nadir_BRDF_Adjusted_Reflectance/default/GoogleMapsCompatible_Level12/all/{FROM}--{TO}.xml",
+        "settleDays": 0,
+        "lookbackDays": 12,
+        "blankMaxBytes": 1000
+      },
+      "attribution": "NASA GIBS · HLS (Copernicus Sentinel-2)",
+      "license": {
+        "name": "NASA GIBS imagery — acknowledgement requested",
+        "url": "https://nasa-gibs.github.io/gibs-api-docs/",
+        "usage": [
+          "personal",
+          "internal",
+          "commercial"
+        ],
+        "exposure": [
+          "private",
+          "public"
+        ],
+        "verified": "2026-12-23",
+        "note": "A place is seen every few days; an empty day answers a 334-byte tile (measured 2026-12-23). Cloud is not filtered"
+      },
+      "platforms": [
+        "web"
+      ],
+      "cacheable": false,
+      "keyRequired": null
+    },
+    {
+      "id": "gibs-hls-l30",
+      "kind": "raster",
+      "role": "recent",
+      "tiles": [
+        "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_L30_Nadir_BRDF_Adjusted_Reflectance/default/{DATE}/GoogleMapsCompatible_Level12/{z}/{y}/{x}.png"
+      ],
+      "tileSize": 256,
+      "maxzoom": 12,
+      "layerMaxzoom": 14,
+      "recent": {
+        "label": "HLS Landsat, 30 m급",
+        "datesUrl": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/HLS_L30_Nadir_BRDF_Adjusted_Reflectance/default/GoogleMapsCompatible_Level12/all/{FROM}--{TO}.xml",
+        "settleDays": 0,
+        "lookbackDays": 12,
+        "blankMaxBytes": 1000
+      },
+      "attribution": "NASA GIBS · HLS (Landsat 8/9)",
+      "license": {
+        "name": "NASA GIBS imagery — acknowledgement requested",
+        "url": "https://nasa-gibs.github.io/gibs-api-docs/",
+        "usage": [
+          "personal",
+          "internal",
+          "commercial"
+        ],
+        "exposure": [
+          "private",
+          "public"
+        ],
+        "verified": "2026-12-23",
+        "note": "Same as gibs-hls-s30"
+      },
+      "platforms": [
+        "web"
+      ],
+      "cacheable": false,
       "keyRequired": null
     }
   ],

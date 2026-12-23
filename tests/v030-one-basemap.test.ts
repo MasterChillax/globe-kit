@@ -1,0 +1,144 @@
+import { validateStyleMin as specValidate } from '@maplibre/maplibre-gl-style-spec';
+import { describe, expect, test } from 'vitest';
+import {
+  applyBasemap, createBasemap, droppedNotes, keysFrom, koreaPhotoFits, loadRegistry, resolveStack, validateStyleMin,
+  type BasemapChoice, type BasemapStyle, type LayerState,
+} from '../src/index';
+
+const registry = loadRegistry();
+const stackWith = (keys: Record<string, string>) =>
+  resolveStack(registry, { app: 'monitor', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom(keys) });
+const both = stackWith({ ARCGIS_API_KEY: '{ARCGIS_API_KEY}', VWORLD_KEY: '{VWORLD_KEY}' });
+const keyless = stackWith({});
+const onlyKorea = stackWith({ VWORLD_KEY: '{VWORLD_KEY}' });
+
+const base: BasemapStyle = {
+  version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+  layers: [
+    { id: 'background', type: 'background' },
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water' },
+    { id: 'water_name', type: 'symbol', source: 'omt', 'source-layer': 'water_name' },
+    { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 12 },
+    { id: 'aeroway-area', type: 'fill', source: 'omt', 'source-layer': 'aeroway', minzoom: 4 },
+    { id: 'highway', type: 'line', source: 'omt', 'source-layer': 'transportation', paint: { 'line-opacity': 0.9 } },
+    { id: 'road_name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name' },
+    { id: 'boundary', type: 'line', source: 'omt', 'source-layer': 'boundary' },
+  ],
+};
+const find = (states: LayerState[], id: string) => states.find((s) => s.id === id);
+const drawn = (states: LayerState[], id: string, zoom: number) => {
+  const s = find(states, id);
+  return Boolean(s && s.visibility === 'visible' && zoom >= s.minzoom && zoom < s.maxzoom);
+};
+const photos = ['std-overview', 'std-satellite', 'std-satellite-near', 'std-korea-satellite'];
+const CHOICES: BasemapChoice[] = (['dark', 'satellite', 'auto', 'night'] as const).flatMap((view) =>
+  [{ view }, { view, korea: true }, { view, tone: 'full' as const }]);
+
+describe('the three views', () => {
+  test('auto is the dark map from afar and the photo near a facility, and asks for no photo tile from afar', () => {
+    const s = createBasemap(base, both).states({ view: 'auto' });
+    for (const z of [2, 6, 11]) for (const id of photos) expect(drawn(s, id, z)).toBe(false);
+    expect(drawn(s, 'std-satellite-near', 14)).toBe(true);
+    expect(drawn(s, 'aeroway-area', 11)).toBe(true);
+    expect(drawn(s, 'aeroway-area', 12)).toBe(false);
+  });
+  test('satellite with a key never mixes in Blue Marble; without one Blue Marble stands alone to z9', () => {
+    expect(drawn(createBasemap(base, both).states({ view: 'satellite' }), 'std-overview', 3)).toBe(false);
+    const s = createBasemap(base, keyless).states({ view: 'satellite' });
+    expect(drawn(s, 'std-overview', 8.9)).toBe(true);
+    expect(drawn(s, 'std-overview', 9)).toBe(false);
+    expect(drawn(s, 'building', 14)).toBe(true);
+  });
+  test('auto without any key stays the dark map at every zoom and says why', () => {
+    const basemap = createBasemap(base, keyless);
+    expect(basemap.photoZooms({ view: 'auto' })).toEqual([]);
+    expect(drawn(basemap.states({ view: 'auto' }), 'building', 16)).toBe(true);
+    expect(droppedNotes(keyless)).toContain('위성 사진: 키 없음');
+    expect(droppedNotes(both)).toEqual([]);
+  });
+  test('dark draws no imagery at all', () => {
+    const s = createBasemap(base, both).states({ view: 'dark' });
+    for (const id of [...photos, 'std-night']) expect(find(s, id)?.visibility).toBe('none');
+  });
+});
+
+describe('photo seams', () => {
+  test('each Esri product has its own source, so a tile still loading is never filled with the other one', () => {
+    const { sources } = createBasemap(base, both).style({ view: 'satellite' }) as { sources: Record<string, { minzoom?: number; maxzoom?: number }> };
+    expect(sources['arcgis-world-imagery']!.maxzoom).toBe(10);
+    expect(sources['arcgis-world-imagery-near']!.minzoom).toBe(11);
+  });
+  test('the Korean photo is off unless asked, and over Esri starts only where it is one product', () => {
+    const basemap = createBasemap(base, both);
+    expect(find(basemap.states({ view: 'satellite' }), 'std-korea-satellite')?.visibility).toBe('none');
+    const s = basemap.states({ view: 'satellite', korea: true });
+    expect(drawn(s, 'std-korea-satellite', 14.9)).toBe(false);
+    expect(drawn(s, 'std-korea-satellite', 15)).toBe(true);
+    expect(drawn(createBasemap(base, onlyKorea).states({ view: 'satellite', korea: true }), 'std-korea-satellite', 11)).toBe(true);
+  });
+  test('the Korean photo is drawn as served: its terms forbid changing content', () => {
+    expect(find(createBasemap(base, both).states({ view: 'auto', korea: true }), 'std-korea-satellite')?.paint).toEqual({});
+  });
+  test('a view across the edge of the Korean photo does not fit', () => {
+    expect(koreaPhotoFits(both, { west: 128.9, south: 35.0, east: 129.1, north: 35.2 })).toBe(true);
+    expect(koreaPhotoFits(both, { west: 131, south: 35, east: 133, north: 36 })).toBe(false);
+    expect(koreaPhotoFits(keyless, { west: 128.9, south: 35.0, east: 129.1, north: 35.2 })).toBe(false);
+  });
+});
+
+describe('what the vector map gives up', () => {
+  test.each(CHOICES)('no opaque fill and no 3D building stands on a photo: %o', (choice) => {
+    for (const stack of [both, keyless, onlyKorea]) {
+      const basemap = createBasemap(base, stack);
+      const s = basemap.states(choice);
+      for (let z = 0; z < 22; z += 0.25) {
+        const isPhoto = basemap.photoZooms(choice).some(([from, to]) => z >= from && z < to);
+        for (const [id, minzoom] of [['building', 12], ['aeroway-area', 4], ['std-buildings-3d', 14], ['std-hillshade', 0]] as const) {
+          expect(drawn(s, id, z), `${id} at z${z}`).toBe(!isPhoto && z >= minzoom);
+        }
+      }
+    }
+  });
+  test('roads stay as a faint guide on a photo and come back whole on the dark map', () => {
+    const basemap = createBasemap(base, both);
+    expect(find(basemap.states({ view: 'satellite' }), 'highway')?.paint).toEqual({ 'line-opacity': 0.35 });
+    expect(find(basemap.states({ view: 'auto' }), 'highway')?.paint).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 11.5, 0.35] });
+    expect(find(basemap.states({ view: 'dark' }), 'highway')?.paint).toEqual({ 'line-opacity': 0.9 });
+    expect(find(basemap.states({ view: 'satellite' }), 'boundary')).toBeUndefined();
+  });
+  test('a layer the app hid stays hidden in every view', () => {
+    const hidden = { ...base, layers: base.layers.map((l) => (l.id === 'building' || l.id === 'highway' ? { ...l, layout: { visibility: 'none' } } : l)) };
+    const s = createBasemap(hidden, both).states({ view: 'dark' });
+    expect(find(s, 'building')?.visibility).toBe('none');
+    expect(find(s, 'highway')?.visibility).toBe('none');
+  });
+  test('3D buildings stand above the roads and under the names after them', () => {
+    const ids = createBasemap(base, both).style({ view: 'dark' }).layers.map((l) => l.id);
+    expect(ids.indexOf('std-buildings-3d')).toBe(ids.indexOf('highway') + 1);
+    expect(ids.indexOf('std-night')).toBe(ids.indexOf('water_name') - 1);
+  });
+});
+
+describe('style and live switch', () => {
+  test.each(CHOICES)('the style is valid MapLibre and passes the kit lint: %o', (choice) => {
+    for (const stack of [both, keyless, onlyKorea]) {
+      const style = createBasemap(base, stack).style(choice);
+      expect(specValidate(style as never).map((e) => e.message)).toEqual([]);
+      expect(validateStyleMin(style as never, registry, { platform: 'web', app: 'monitor' })).toEqual([]);
+    }
+  });
+  test('switching a live map ends in the same layers as opening in that view', () => {
+    const basemap = createBasemap(base, both);
+    for (const before of CHOICES) for (const after of CHOICES) {
+      const live = structuredClone(basemap.style(before)).layers;
+      const layer = (id: string) => live.find((l) => l.id === id)!;
+      applyBasemap({
+        setLayoutProperty: (id, name, value) => { layer(id).layout = { ...layer(id).layout, [name]: value }; },
+        setPaintProperty: (id, name, value) => { layer(id).paint = { ...layer(id).paint, [name]: value }; },
+        setLayerZoomRange: (id, minzoom, maxzoom) => { Object.assign(layer(id), { minzoom, maxzoom }); },
+      }, basemap.states(after));
+      expect(live).toEqual(basemap.style(after).layers);
+    }
+  });
+});

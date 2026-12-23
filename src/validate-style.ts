@@ -63,7 +63,8 @@ export function validateStyleMin(style: StyleLike, registry: Registry, opts: Val
         if (!waiver) v.push({ rule: 'unregistered-host', where: `sources.${id}`, detail: `${host} is not in the provider registry and has no waiver for app ${opts.app ?? '(unspecified)'}` });
         else if (waiver.expires < today) v.push({ rule: 'expired-waiver', where: `sources.${id}`, detail: `${host} waiver for ${waiver.app} expired ${waiver.expires} (${waiver.issue})` });
       }
-      if (host === GIBS_HOST && (s.maxzoom ?? 0) > 8) v.push({ rule: 'gibs-maxzoom', where: `sources.${id}`, detail: `GIBS Level8 layers end at z8; maxzoom ${s.maxzoom} overzooms and reads as data` });
+      const gibsLevel = Number(/GoogleMapsCompatible_Level(\d+)/.exec(u)?.[1] ?? 8);
+      if (host === GIBS_HOST && (s.maxzoom ?? 0) > gibsLevel) v.push({ rule: 'gibs-maxzoom', where: `sources.${id}`, detail: `this GIBS layer ends at z${gibsLevel}; maxzoom ${s.maxzoom} overzooms and reads as data` });
     }
     if ((s.type === 'raster' || s.type === 'raster-dem') && drawn.has(id)) {
       if (!s.attribution) v.push({ rule: 'missing-attribution', where: `sources.${id}`, detail: 'raster sources must carry their provider attribution' });
