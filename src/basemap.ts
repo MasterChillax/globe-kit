@@ -1,6 +1,7 @@
 import { firstSymbolLayerId } from './anchors';
 import type { DropReason, RasterLayerSpec, RasterSourceSpec, ResolvedStack } from './resolve-stack';
 import type { Role } from './types';
+import { PHOTO_TONES, type PhotoTone } from './tone';
 
 /**
  * One basemap for every app: which imagery is drawn at which zoom, under which tone, and what the vector map gives
@@ -8,8 +9,6 @@ import type { Role } from './types';
  * both come from the same rule. Rules and numbers were measured on the Jarvis globe (master-jarvis #755, #783, #793, #824).
  */
 export type BasemapView = 'dark' | 'satellite' | 'auto' | 'night';
-/** `muted` keeps an app's own marks and names readable on a photo; `full` is the photo as served. */
-export type PhotoTone = 'muted' | 'full';
 export interface BasemapChoice {
   view: BasemapView;
   tone?: PhotoTone;
@@ -18,7 +17,7 @@ export interface BasemapChoice {
   /** Esri refused the key (askPhotoKey) or stopped answering (watchPhotos): draw what there would be without it, and say why. */
   photoStopped?: boolean;
   /** The daily picture on the map (recentLayer), or null: the vector map gives way to it as to any photo. */
-  recent?: { layerMaxzoom: number } | null;
+  recent?: { layerMinzoom: number; layerMaxzoom: number } | null;
 }
 
 export const BASEMAP_IDS = {
@@ -37,12 +36,6 @@ export const AUTO_FADE = [11.5, 12.5] as const;
 /** V-World's own tiles change photo and season with zoom: one photo inland from z11, and the next one from z15. Next to
  * Esri it may only stand where it stays one product. */
 export const KOREA_FROM = { alone: 11, overEsri: 15 } as const;
-/** `muted` measured on toned photos (2026-12-24): white names keep a contrast of 4.6 over nine tenths of a bright desert, the
- * worst ground, and ships and containers can still be told apart. Teal and red marks stay under 1.5 there: they need a dark rim. */
-export const PHOTO_TONES = {
-  full: { saturation: 0, brightnessMax: 1 },
-  muted: { saturation: -0.3, brightnessMax: 0.62 },
-} as const;
 /** Above the fade the far photo is only what a missing near tile shows; muted, it reads as haze and not as a patch. */
 const FAR_BACKDROP = { saturation: -0.4, brightnessMax: 0.82 } as const;
 /** Road lines are styled for the dark map; at full strength they are thick dark stripes on a photo. */
@@ -72,12 +65,14 @@ export interface Basemap {
   states(choice: BasemapChoice): LayerState[];
   /** Zoom ranges in which a photo covers the map. */
   photoZooms(choice: BasemapChoice): ZoomRange[];
+  /** A paint value for the app's own layers: `photo` at the zooms a photo covers, `map` at the others. */
+  overPhoto<T>(choice: BasemapChoice, values: { map: T; photo: T }): T | unknown[];
 }
 
 export type ZoomRange = readonly [from: number, to: number];
 
-/** What is left of a layer's zooms once the photos are taken out. A photo range always reaches one end of what is
- * left of it, so one range remains, or none. */
+/** What is left of a layer's zooms once the photos are taken out. A layer holds one range, so with a photo in the middle
+ * (a daily picture on the dark map) the part nearer the ground gives way with it: nothing may stand on a photo. */
 function outside(range: ZoomRange, photos: readonly ZoomRange[]): ZoomRange | null {
   let [from, to] = range;
   for (const [start, end] of photos) {
@@ -85,6 +80,13 @@ function outside(range: ZoomRange, photos: readonly ZoomRange[]): ZoomRange | nu
     else to = Math.min(to, start);
   }
   return from < to ? [from, to] : null;
+}
+
+function stepped<T>(photos: readonly ZoomRange[], map: T, photo: T): T | unknown[] {
+  const [first] = photos;
+  if (!first) return map;
+  if (photos.length === 1 && first[0] <= 0 && first[1] >= MAX_ZOOM) return photo;
+  return ['step', ['zoom'], map, ...photos.flatMap(([from, to]) => [from, photo, ...(to < MAX_ZOOM ? [to, map] : [])])];
 }
 
 function merged(ranges: readonly ZoomRange[]): ZoomRange[] {
@@ -178,7 +180,7 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
   };
 
   const photoZooms = (choice: BasemapChoice): ZoomRange[] =>
-    merged([...ownPhotoZooms(choice), ...(choice.recent ? [[0, choice.recent.layerMaxzoom] as const] : [])]);
+    merged([...ownPhotoZooms(choice), ...(choice.recent ? [[choice.recent.layerMinzoom, choice.recent.layerMaxzoom] as const] : [])]);
 
   const states = (choice: BasemapChoice): LayerState[] => {
     const photos = photoZooms(choice);
@@ -220,9 +222,7 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
         const own = layer.paint?.['line-opacity'] ?? 1;
         // An expression cannot sit inside a zoom step, so a road with one of its own keeps it.
         if (typeof own !== 'number') continue;
-        const faint = Math.min(own, PHOTO_LINE_OPACITY);
-        const steps = photos.flatMap(([from, to]) => [from, faint, ...(to < MAX_ZOOM ? [to, own] : [])]);
-        const opacity = steps.length === 0 ? own : steps[0] === 0 && steps.length === 2 ? faint : ['step', ['zoom'], own, ...steps];
+        const opacity = stepped(photos, own, Math.min(own, PHOTO_LINE_OPACITY));
         put(layer.id, (layer.layout?.visibility ?? 'visible') !== 'none', rangeOf(layer), { 'line-opacity': opacity });
       }
     }
@@ -235,6 +235,7 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
   return {
     states,
     photoZooms,
+    overPhoto: (choice, { map, photo }) => stepped(photoZooms(choice), map, photo),
     style(choice) {
       const byId = new Map(states(choice).map((s) => [s.id, s]));
       return {

@@ -236,6 +236,7 @@
       ],
       "tileSize": 256,
       "maxzoom": 12,
+      "layerMinzoom": 11,
       "layerMaxzoom": 14,
       "recent": {
         "label": "HLS Sentinel-2, 30 m급",
@@ -274,6 +275,7 @@
       ],
       "tileSize": 256,
       "maxzoom": 12,
+      "layerMinzoom": 11,
       "layerMaxzoom": 14,
       "recent": {
         "label": "HLS Landsat, 30 m급",

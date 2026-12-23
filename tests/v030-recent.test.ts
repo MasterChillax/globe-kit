@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { datesFrom, keysFrom, loadRegistry, newestPicture, readPicture, recentCaption, recentDatesUrl, recentLayer, recentTileUrl, resolveStack, validateStyleMin } from '../src/index';
+import { datesFrom, keysFrom, loadRegistry, newestPicture, PHOTO_TONES, readPicture, recentCaption, recentDatesUrl, recentLayer, recentTileUrl, resolveStack, validateStyleMin } from '../src/index';
 
 const registry = loadRegistry();
 const { recent, sources, layers } = resolveStack(registry, { app: 'monitor', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom({}) });
@@ -37,14 +37,14 @@ describe('daily imagery', () => {
   test('the 30 m picture is the newest clear day here, of either satellite, past empty and clouded days', async () => {
     const pick = await newestPicture([s30, l30], BUSAN, TODAY, look({ 'HLS_L30 2026-12-20': CLOUD, 'HLS_L30 2026-12-16': CLEAR, 'HLS_S30 2026-12-14': CLEAR }));
     expect([pick?.imagery.id, pick?.date, pick?.cloudy]).toEqual(['gibs-hls-l30', '2026-12-16', false]);
-    expect(recentCaption(pick!)).toBe('촬영 2026-12-16 · HLS Landsat, 30 m급');
+    expect(recentCaption(pick!, 12)).toBe('촬영 2026-12-16 · HLS Landsat, 30 m급');
     const { source, layer } = recentLayer(pick!);
     expect(validateStyleMin({ sources: { [layer.source]: source }, layers: [layer] }, registry, { platform: 'web' })).toEqual([]);
   });
   test('with clouded days only, the clearest one is shown and says so', async () => {
     const pick = await newestPicture([s30, l30], BUSAN, TODAY, look({ 'HLS_L30 2026-12-20': CLOUD, 'HLS_S30 2026-12-12': [...tile([245, 246, 250, 255], 40), ...tile([60, 90, 70, 255], 60)] }));
     expect([pick?.date, pick?.cloudy]).toEqual(['2026-12-12', true]);
-    expect(recentCaption(pick!)).toMatch(/구름 많음$/);
+    expect(recentCaption(pick!, 12)).toMatch(/구름 많음$/);
   });
   test('desert is not cloud; a tile cut by the edge of the pass counts as partly empty', () => {
     expect(readPicture(tile([222, 200, 160, 255])).cloud).toBe(0);
@@ -52,6 +52,17 @@ describe('daily imagery', () => {
   });
   test('a place with no picture in the searched days gives null', async () => {
     expect(await newestPicture([s30, l30], BUSAN, TODAY, look({}))).toBeNull();
+  });
+  test('the caption gives a date only at the zooms where the picture is drawn', () => {
+    const pick = { imagery: s30, date: '2026-12-17', cloudy: false };
+    for (const zoom of [6, 10.9, 14, 17]) expect(recentCaption(pick, zoom)).not.toContain('2026-12-17');
+    for (const zoom of [11, 13.9]) expect(recentCaption(pick, zoom)).toContain('촬영 2026-12-17');
+    expect(recentCaption({ ...pick, imagery: viirs }, 3)).toContain('촬영 2026-12-17');
+  });
+  test('the picture has the tone of the other photos and stays off the zooms where the pass has holes', () => {
+    const pick = { imagery: s30, date: '2026-12-17' };
+    expect(recentLayer(pick).layer).toMatchObject({ minzoom: 11, maxzoom: 14, paint: { 'raster-saturation': PHOTO_TONES.muted.saturation, 'raster-brightness-max': PHOTO_TONES.muted.brightnessMax } });
+    expect(recentLayer(pick, 'full').layer.paint).toEqual({ 'raster-saturation': 0, 'raster-brightness-max': 1 });
   });
   test('the lint still catches a daily layer drawn past its last zoom', () => {
     const { source, layer } = recentLayer({ imagery: viirs, date: '2026-12-22' });
