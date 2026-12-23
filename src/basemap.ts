@@ -37,9 +37,11 @@ export const AUTO_FADE = [11.5, 12.5] as const;
 /** V-World's own tiles change photo and season with zoom: one photo inland from z11, and the next one from z15. Next to
  * Esri it may only stand where it stays one product. */
 export const KOREA_FROM = { alone: 11, overEsri: 15 } as const;
+/** `muted` measured on toned photos (2026-12-24): white names keep a contrast of 4.6 over nine tenths of a bright desert, the
+ * worst ground, and ships and containers can still be told apart. Teal and red marks stay under 1.5 there: they need a dark rim. */
 export const PHOTO_TONES = {
   full: { saturation: 0, brightnessMax: 1 },
-  muted: { saturation: -0.35, brightnessMax: 0.72 },
+  muted: { saturation: -0.3, brightnessMax: 0.62 },
 } as const;
 /** Above the fade the far photo is only what a missing near tile shows; muted, it reads as haze and not as a patch. */
 const FAR_BACKDROP = { saturation: -0.4, brightnessMax: 0.82 } as const;

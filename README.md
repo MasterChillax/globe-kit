@@ -79,7 +79,7 @@ droppedNotes(stack);                                 // ['위성 사진: 키 없
 - **보는 도중에 멈추면**: `watchPhotos(map, () => ...)`가 한 번 알린다. `photoStopped: true`로 바꾸고 `PHOTO_STOPPED_NOTE`를 보인다. 키가 없을 때와 같은 지도가 된다.
 - **앱별 하루 사용량**: 앱마다 키가 따로면 Esri가 세어 준다. location.arcgis.com 로그인 → Usage → Developer credentials → 키 선택. 날짜별 장수와 CSV가 나온다. 무료 한도는 계정 하나의 합계다.
 - **키는 로그인 뒤에만**: Next의 `/_next/static` 조각은 앱 안의 로그인 검사(proxy matcher)에서 빠지는 일이 많다. 앞단에서 막지 않는 앱은 키를 번들에 넣지 말고 로그인 뒤 API로 내려준다.
-- **사진 톤** `tone`: `muted`(기본, 앱의 점과 글자가 읽히게) / `full`. 값은 `PHOTO_TONES` 한 곳.
+- **사진 톤** `tone`: `muted`(기본, 앱의 점과 글자가 읽히게) / `full`. 값은 `PHOTO_TONES` 한 곳. 밝은 사막에서도 흰 이름의 대비가 4.6이 되게 잰 값이다. 청록·빨강 점은 사막에서 1.5 밑이라 앱이 어두운 테두리를 둘러야 한다.
 - **이음매**: Esri는 z10까지와 z11부터가 다른 사진이다. 소스를 나눠 서로의 타일로 빈자리를 채우지 않는다.
 - **사진 위의 벡터**: 불투명한 면, 지형 음영, 3D 건물은 사진이 있는 줌에서 빠지고 도로는 옅어진다.
 - **한국 사진** `korea`: 기본은 꺼짐. `koreaPhotoFits(stack, 화면 경계)`가 참일 때만 켠다. V-World 약관은 내용 변경을 금지하므로 톤을 걸지 않는다.
