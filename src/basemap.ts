@@ -15,6 +15,10 @@ export interface BasemapChoice {
   tone?: PhotoTone;
   /** Show the Korean photo. Only pass true while koreaPhotoFits() says the whole view lies inside it. */
   korea?: boolean;
+  /** Esri stopped answering (watchPhotos): draw what there would be without it, and show PHOTO_STOPPED_NOTE. */
+  photoStopped?: boolean;
+  /** The daily picture on the map (recentLayer), or null: the vector map gives way to it as to any photo. */
+  recent?: { layerMaxzoom: number } | null;
 }
 
 export const BASEMAP_IDS = {
@@ -43,6 +47,7 @@ const FAR_BACKDROP = { saturation: -0.4, brightnessMax: 0.82 } as const;
 export const PHOTO_LINE_OPACITY = 0.35;
 const BUILDINGS_FROM = 14;
 const MAX_ZOOM = 24;
+const ESRI_SOURCE = 'arcgis-world-imagery';
 
 export interface StyleLayer {
   id: string; type: string; source?: string; 'source-layer'?: string; minzoom?: number; maxzoom?: number;
@@ -78,6 +83,16 @@ function outside(range: ZoomRange, photos: readonly ZoomRange[]): ZoomRange | nu
     else to = Math.min(to, start);
   }
   return from < to ? [from, to] : null;
+}
+
+function merged(ranges: readonly ZoomRange[]): ZoomRange[] {
+  const out: ZoomRange[] = [];
+  for (const range of [...ranges].sort((a, b) => a[0] - b[0])) {
+    const last = out.at(-1);
+    if (last && range[0] <= last[1]) out[out.length - 1] = [last[0], Math.max(last[1], range[1])];
+    else out.push(range);
+  }
+  return out;
 }
 
 const rangeOf = (layer: { minzoom?: number; maxzoom?: number }): ZoomRange => [layer.minzoom ?? 0, layer.maxzoom ?? MAX_ZOOM];
@@ -145,19 +160,23 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
   const standAt = nameAfterRoads < 0 ? above.length : nameAfterRoads;
   const layers = [...base.layers.slice(0, at), ...imagery, ...above.slice(0, standAt), ...(buildings ? [buildings] : []), ...above.slice(standAt)];
 
-  const koreaFrom = esri ? KOREA_FROM.overEsri : KOREA_FROM.alone;
+  const answers = (choice: BasemapChoice): boolean => Boolean(esri) && !choice.photoStopped;
+  const koreaFrom = (choice: BasemapChoice): number => (answers(choice) ? KOREA_FROM.overEsri : KOREA_FROM.alone);
   const showsPhoto = (choice: BasemapChoice): boolean => choice.view === 'satellite' || choice.view === 'auto';
 
-  const photoZooms = (choice: BasemapChoice): ZoomRange[] => {
+  const ownPhotoZooms = (choice: BasemapChoice): ZoomRange[] => {
     if (choice.view === 'night') return night ? [rangeOf(night)] : [];
     if (!showsPhoto(choice)) return [];
     const from = choice.view === 'auto' ? AUTO_FADE[0] : 0;
-    if (esri) return [[from, MAX_ZOOM]];
+    if (answers(choice)) return [[from, MAX_ZOOM]];
     return [
       ...(choice.view === 'satellite' && overview ? [rangeOf(overview)] : []),
-      ...(choice.korea && korea ? [[Math.max(from, koreaFrom), MAX_ZOOM] as const] : []),
+      ...(choice.korea && korea ? [[Math.max(from, koreaFrom(choice)), MAX_ZOOM] as const] : []),
     ];
   };
+
+  const photoZooms = (choice: BasemapChoice): ZoomRange[] =>
+    merged([...ownPhotoZooms(choice), ...(choice.recent ? [[0, choice.recent.layerMaxzoom] as const] : [])]);
 
   const states = (choice: BasemapChoice): LayerState[] => {
     const photos = photoZooms(choice);
@@ -175,22 +194,22 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
     const toned = { 'raster-saturation': tone.saturation, 'raster-brightness-max': tone.brightnessMax };
     const autoOpacity = ['interpolate', ['linear'], ['zoom'], AUTO_FADE[0], 0, AUTO_FADE[1], 1];
 
-    if (overview) put(overview.id, choice.view === 'satellite' && !esri, rangeOf(overview), toned);
+    if (overview) put(overview.id, choice.view === 'satellite' && !answers(choice), rangeOf(overview), toned);
     if (esri) {
       const [open, whole] = PHOTO_BANDS.fade;
       const backdrop = (name: 'saturation' | 'brightnessMax'): unknown[] =>
         ['interpolate', ['linear'], ['zoom'], open, tone[name], whole, Math.min(tone[name], FAR_BACKDROP[name])];
       const from = isAuto ? AUTO_FADE[0] : 0;
       // A layer below its minzoom asks for no tiles, so the automatic view spends none of the allowance from afar.
-      put(esri.id, showsPhoto(choice), [from, MAX_ZOOM], {
+      put(esri.id, showsPhoto(choice) && answers(choice), [from, MAX_ZOOM], {
         'raster-opacity': isAuto ? autoOpacity : 1, 'raster-saturation': backdrop('saturation'), 'raster-brightness-max': backdrop('brightnessMax'),
       });
-      put(BASEMAP_IDS.satelliteNear, showsPhoto(choice), [Math.max(from, open), MAX_ZOOM], {
+      put(BASEMAP_IDS.satelliteNear, showsPhoto(choice) && answers(choice), [Math.max(from, open), MAX_ZOOM], {
         'raster-opacity': isAuto ? autoOpacity : ['interpolate', ['linear'], ['zoom'], open, 0, whole, 1], ...toned,
       });
     }
     // V-World's terms forbid changing its content, so its photo is drawn as served, without a tone.
-    if (korea) put(korea.id, showsPhoto(choice) && Boolean(choice.korea), [Math.max(koreaFrom, isAuto ? AUTO_FADE[0] : 0), MAX_ZOOM]);
+    if (korea) put(korea.id, showsPhoto(choice) && Boolean(choice.korea), [Math.max(koreaFrom(choice), isAuto ? AUTO_FADE[0] : 0), MAX_ZOOM]);
     if (night) put(night.id, choice.view === 'night', rangeOf(night));
 
     for (const layer of above) {
@@ -236,6 +255,37 @@ export function applyBasemap(map: BasemapMap, states: readonly LayerState[]): vo
     map.setLayerZoomRange(s.id, s.minzoom, s.maxzoom);
     map.setLayoutProperty(s.id, 'visibility', s.visibility);
   }
+}
+
+export const PHOTO_STOPPED_NOTE = '위성 사진이 오지 않아 다른 지도로 보여 줍니다. 이번 달 무료 한도를 다 썼거나 키가 만료됐을 수 있습니다.';
+/** Failures in a row, with no photo tile in between. A single lost tile is not a stop. */
+export const PHOTO_FAILURES_TO_STOP = 6;
+
+export interface PhotoEvent { sourceId?: string; tile?: unknown }
+export interface PhotoEvents {
+  on(type: 'error' | 'sourcedata', listener: (event: PhotoEvent) => void): unknown;
+  off(type: 'error' | 'sourcedata', listener: (event: PhotoEvent) => void): unknown;
+}
+
+/**
+ * Calls `onStop` once when Esri stops giving photos: the month's allowance is spent, the key has expired, or the service
+ * is down. Esri refuses with HTTP 200 and an error text, so the only sign in a browser is a tile that is not an image.
+ */
+export function watchPhotos(map: PhotoEvents, onStop: () => void): () => void {
+  const isEsri = (event: PhotoEvent): boolean => Boolean(event.sourceId?.startsWith(ESRI_SOURCE));
+  let failures = 0;
+  const failed = (event: PhotoEvent): void => {
+    if (!isEsri(event)) return;
+    failures += 1;
+    if (failures < PHOTO_FAILURES_TO_STOP) return;
+    stop();
+    onStop();
+  };
+  const loaded = (event: PhotoEvent): void => { if (event.tile && isEsri(event)) failures = 0; };
+  const stop = (): void => { map.off('error', failed); map.off('sourcedata', loaded); };
+  map.on('error', failed);
+  map.on('sourcedata', loaded);
+  return stop;
 }
 
 /** Whether the whole view lies inside the Korean photo; a view across its edge would show two maps side by side. */

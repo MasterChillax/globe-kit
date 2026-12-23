@@ -61,7 +61,8 @@ CI 게이트(앱 쪽): 앱의 실제 프로필로 `resolveStack` 결과 스냅�
 앱마다 따로 정하던 "어느 줌에서 무엇을 그리나"를 `createBasemap` 하나가 정한다. 처음 여는 스타일과 켜 둔 지도의 전환이 같은 규칙에서 나온다.
 
 ```ts
-const basemap = createBasemap(base, stack);          // base = 받아 온 벡터 스타일(앱의 색·이름을 입힌 뒤)
+const base = readableNames(localizeLabels(fetchedStyle));   // 한국어 먼저, 흰 이름(앱이 자기 색을 입혀도 된다)
+const basemap = createBasemap(base, stack);
 new maplibregl.Map({ style: basemap.style({ view: 'auto' }), ... });
 applyBasemap(map, basemap.states({ view: 'satellite' }));   // 전환
 droppedNotes(stack);                                 // ['위성 사진: 키 없음'] → 화면에 그대로
@@ -74,11 +75,14 @@ droppedNotes(stack);                                 // ['위성 사진: 키 없
 | `auto` | 멀리서는 `dark`, z11.5–12.5에서 사진으로. 멀리서는 사진 타일을 요청하지 않는다 |
 | `night` | z10까지 Black Marble, 그다음은 벡터 지도 |
 
+- **사진이 멈추면**: `watchPhotos(map, () => ...)`가 한 번 알린다. `states({ view, photoStopped: true })`로 바꾸고 `PHOTO_STOPPED_NOTE`를 보인다. 키가 없을 때와 같은 지도가 된다. Esri는 거절할 때도 HTTP 200에 오류 글을 주므로 상태 코드로는 알 수 없다(2026-12-23 실측).
+- **앱별 하루 사용량**: 앱마다 키가 따로면 Esri가 세어 준다. location.arcgis.com 로그인 → Usage → Developer credentials → 키 선택. 날짜별 장수와 CSV가 나온다. 무료 한도는 계정 하나의 합계다.
+- **허용 주소(referrer)를 믿지 말 것**: Esri 문서는 허용 주소가 키를 그 도메인으로 묶는다고 하지만, `ibasemaps-api`의 World Imagery는 허용 밖 주소와 빈 Referer에도, **만료된 키**에도 진짜 타일을 주었다(2026-12-23 실측). 타일이 온다고 키가 살아 있는 것이 아니다. 같은 키를 `basemapstyles-api`는 401로 거절했다. 만료일은 콘솔에서 본다. 키는 로그인 뒤에만 내려가게 한다. Next의 `/_next/static` 조각은 앱 안의 로그인 검사(proxy matcher)에서 빠지는 일이 많으니, 앞단에서 막지 않는 앱은 키를 번들에 넣지 말고 로그인 뒤 API로 내려준다.
 - **사진 톤** `tone`: `muted`(기본, 앱의 점과 글자가 읽히게) / `full`. 값은 `PHOTO_TONES` 한 곳.
 - **이음매**: Esri는 z10까지와 z11부터가 다른 사진이다. 소스를 나눠 서로의 타일로 빈자리를 채우지 않는다.
 - **사진 위의 벡터**: 불투명한 면, 지형 음영, 3D 건물은 사진이 있는 줌에서 빠지고 도로는 옅어진다.
 - **한국 사진** `korea`: 기본은 꺼짐. `koreaPhotoFits(stack, 화면 경계)`가 참일 때만 켠다. V-World 약관은 내용 변경을 금지하므로 톤을 걸지 않는다.
-- **최근 위성** `stack.recent`: 날짜가 있어야 소스가 된다. `newestPicture(후보, 위치, 오늘, ports)`가 그 자리에 그림이 있는 가장 최근 날을 찾고, `recentCaption`을 화면에 보인다. 구름은 거르지 않는다.
+- **최근 위성** `stack.recent`: 날짜가 있어야 소스가 된다. `newestPicture(후보, 위치, 오늘, ports)`가 그 자리에서 구름이 적은 가장 최근 날을 찾고(모두 흐리면 가장 맑은 날을 「구름 많음」으로), `recentCaption`을 화면에 보인다. 브라우저의 `ports`는 `browserPorts()`. 켜 둔 동안 `states({ view, recent })`에 넣어야 도로와 면이 비켜 준다.
 - `pnpm live-check`: 실제 스타일과 실제 NASA 응답으로 확인(네트워크, 키 없음, CI 밖).
 
 ## 레지스트리 `registry/providers.json`

@@ -17,8 +17,6 @@ export interface RecentImagery {
   settleDays: number;
   /** 0 = every day covers every place. Otherwise a satellite returns after some days, and this many are searched. */
   lookbackDays: number;
-  /** A tile up to this size carries no picture. */
-  blankMaxBytes: number;
 }
 
 export function recentImageryOf(p: Provider): RecentImagery {
@@ -57,32 +55,73 @@ export function recentTileUrl(imagery: RecentImagery, date: string, place: { lng
 
 export interface RecentPorts {
   text(url: string): Promise<string>;
-  /** Size of the answer in bytes. */
-  size(url: string): Promise<number>;
+  /** The tile as RGBA bytes. */
+  pixels(url: string): Promise<ArrayLike<number>>;
 }
-export interface RecentPick { imagery: RecentImagery; date: string }
+export interface RecentPick { imagery: RecentImagery; date: string; cloudy: boolean }
+
+const CLEAR_ENOUGH = 0.25;
+const WHOLE_ENOUGH = 0.02;
+const DAYS_AT_ONCE = 4;
+
+/** Shares of a tile that are empty and that are cloud: bright and without colour. Snow and salt read as cloud too. */
+export function readPicture(rgba: ArrayLike<number>): { empty: number; cloud: number } {
+  let empty = 0;
+  let cloud = 0;
+  const count = rgba.length / 4;
+  for (let i = 0; i < rgba.length; i += 4) {
+    const [r, g, b, a] = [rgba[i]!, rgba[i + 1]!, rgba[i + 2]!, rgba[i + 3]!];
+    if (a < 128) empty += 1;
+    else if (Math.min(r, g, b) > 170 && Math.max(r, g, b) - Math.min(r, g, b) < 40) cloud += 1;
+  }
+  return { empty: empty / count, cloud: cloud / count };
+}
 
 /**
- * The newest picture of a place among satellites of one grade, or null. The 30 m satellites pass a place every few days
- * and answer an empty tile on the others, so the tile at the place is asked day by day, newest first.
+ * The newest clear picture of a place among satellites of one grade; with none clear, the clearest one, marked cloudy;
+ * with no picture at all, null. The 30 m satellites pass a place every few days, answer an empty tile on the others, and
+ * see clouds as they are, so the tile at the place is looked at, newest first.
  */
 export async function newestPicture(candidates: readonly RecentImagery[], place: { lng: number; lat: number }, today: string, ports: RecentPorts): Promise<RecentPick | null> {
-  const days = await Promise.all(candidates.map(async (imagery) => {
+  const days = (await Promise.all(candidates.map(async (imagery) => {
     const settled = shift(today, -imagery.settleDays);
     const dates = datesFrom(await ports.text(recentDatesUrl(imagery, today))).filter((date) => date <= settled);
     return dates.slice(0, imagery.lookbackDays || 1).map((date) => ({ imagery, date }));
-  }));
-  for (const pick of days.flat().sort((a, b) => b.date.localeCompare(a.date))) {
-    if (!pick.imagery.lookbackDays) return pick;
-    if ((await ports.size(recentTileUrl(pick.imagery, pick.date, place))) > pick.imagery.blankMaxBytes) return pick;
+  }))).flat().sort((a, b) => b.date.localeCompare(a.date));
+  let clearest: { pick: RecentPick; flaw: number } | null = null;
+  for (let i = 0; i < days.length; i += DAYS_AT_ONCE) {
+    const seen = await Promise.all(days.slice(i, i + DAYS_AT_ONCE).map(async (day) =>
+      ({ day, picture: day.imagery.lookbackDays ? readPicture(await ports.pixels(recentTileUrl(day.imagery, day.date, place))) : { empty: 0, cloud: 0 } })));
+    for (const { day, picture: { empty, cloud } } of seen) {
+      if (empty <= WHOLE_ENOUGH && cloud <= CLEAR_ENOUGH) return { ...day, cloudy: false };
+      if (empty < 0.5 && empty + cloud < (clearest?.flaw ?? Infinity)) clearest = { pick: { ...day, cloudy: cloud > CLEAR_ENOUGH }, flaw: empty + cloud };
+    }
   }
-  return null;
+  return clearest?.pick ?? null;
+}
+
+/** The ports in a browser. NASA answers with CORS open, and nothing is kept. */
+export function browserPorts(): RecentPorts {
+  const get = async (url: string): Promise<Response> => {
+    const answer = await fetch(url);
+    if (!answer.ok) throw new Error(`NASA GIBS HTTP ${answer.status}`);
+    return answer;
+  };
+  return {
+    text: async (url) => (await get(url)).text(),
+    pixels: async (url) => {
+      const bitmap = await createImageBitmap(await (await get(url)).blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+      context.drawImage(bitmap, 0, 0);
+      return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    },
+  };
 }
 
 export const RECENT_LAYER = 'std-recent';
 
 /** Source and layer for a pick. Put the layer under the style's first name, above the photo. */
-export function recentLayer({ imagery, date }: RecentPick): { source: RasterSourceSpec; layer: { id: string; type: 'raster'; source: string; maxzoom: number } } {
+export function recentLayer({ imagery, date }: Pick<RecentPick, 'imagery' | 'date'>): { source: RasterSourceSpec; layer: { id: string; type: 'raster'; source: string; maxzoom: number } } {
   return {
     source: { type: 'raster', tiles: [imagery.tiles.replace('{DATE}', date)], tileSize: imagery.tileSize, maxzoom: imagery.maxzoom, attribution: imagery.attribution },
     layer: { id: RECENT_LAYER, type: 'raster', source: RECENT_LAYER, maxzoom: imagery.layerMaxzoom },
@@ -90,4 +129,4 @@ export function recentLayer({ imagery, date }: RecentPick): { source: RasterSour
 }
 
 /** What the screen must say while a daily picture is drawn. */
-export const recentCaption = ({ imagery, date }: RecentPick): string => `촬영 ${date} · ${imagery.label}`;
+export const recentCaption = ({ imagery, date, cloudy }: RecentPick): string => `촬영 ${date} · ${imagery.label}${cloudy ? ' · 구름 많음' : ''}`;

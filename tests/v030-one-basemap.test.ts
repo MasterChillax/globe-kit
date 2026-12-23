@@ -1,7 +1,8 @@
 import { validateStyleMin as specValidate } from '@maplibre/maplibre-gl-style-spec';
 import { describe, expect, test } from 'vitest';
 import {
-  applyBasemap, createBasemap, droppedNotes, keysFrom, koreaPhotoFits, loadRegistry, resolveStack, validateStyleMin,
+  applyBasemap, createBasemap, droppedNotes, keysFrom, koreaPhotoFits, loadRegistry, readableNames, PHOTO_FAILURES_TO_STOP, resolveStack, validateStyleMin, watchPhotos,
+  type PhotoEvent,
   type BasemapChoice, type BasemapStyle, type LayerState,
 } from '../src/index';
 
@@ -33,7 +34,7 @@ const drawn = (states: LayerState[], id: string, zoom: number) => {
 };
 const photos = ['std-overview', 'std-satellite', 'std-satellite-near', 'std-korea-satellite'];
 const CHOICES: BasemapChoice[] = (['dark', 'satellite', 'auto', 'night'] as const).flatMap((view) =>
-  [{ view }, { view, korea: true }, { view, tone: 'full' as const }]);
+  [{ view }, { view, korea: true }, { view, tone: 'full' as const }, { view, photoStopped: true }, { view, korea: true, photoStopped: true }, { view, recent: { layerMaxzoom: 14 } }, { view, recent: { layerMaxzoom: 11 } }]);
 
 describe('the three views', () => {
   test('auto is the dark map from afar and the photo near a facility, and asks for no photo tile from afar', () => {
@@ -107,6 +108,12 @@ describe('what the vector map gives up', () => {
     expect(find(basemap.states({ view: 'dark' }), 'highway')?.paint).toEqual({ 'line-opacity': 0.9 });
     expect(find(basemap.states({ view: 'satellite' }), 'boundary')).toBeUndefined();
   });
+  test('under a daily picture the roads are faint to its last zoom, and whole again after it on the dark map', () => {
+    const basemap = createBasemap(base, both);
+    const roads = (choice: BasemapChoice) => find(basemap.states(choice), 'highway')?.paint;
+    expect(roads({ view: 'dark', recent: { layerMaxzoom: 14 } })).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 0, 0.35, 14, 0.9] });
+    expect(roads({ view: 'auto', recent: { layerMaxzoom: 14 } })).toEqual({ 'line-opacity': 0.35 });
+  });
   test('a layer the app hid stays hidden in every view', () => {
     const hidden = { ...base, layers: base.layers.map((l) => (l.id === 'building' || l.id === 'highway' ? { ...l, layout: { visibility: 'none' } } : l)) };
     const s = createBasemap(hidden, both).states({ view: 'dark' });
@@ -118,6 +125,53 @@ describe('what the vector map gives up', () => {
     expect(ids.indexOf('std-buildings-3d')).toBe(ids.indexOf('highway') + 1);
     expect(ids.indexOf('std-night')).toBe(ids.indexOf('water_name') - 1);
   });
+});
+
+describe('Esri stops answering', () => {
+  const listen = () => {
+    const listeners: Record<string, ((e: PhotoEvent) => void)[]> = { error: [], sourcedata: [] };
+    let stops = 0;
+    const detach = watchPhotos({
+      on: (type, l) => { listeners[type]!.push(l); },
+      off: (type, l) => { listeners[type] = listeners[type]!.filter((x) => x !== l); },
+    }, () => { stops += 1; });
+    const send = (type: string, event: PhotoEvent, times = 1) => { for (let i = 0; i < times; i += 1) for (const l of [...listeners[type]!]) l(event); };
+    return { send, detach, stops: () => stops };
+  };
+  const near: PhotoEvent = { sourceId: 'arcgis-world-imagery-near' };
+  test('stops once after failures in a row, of either band', () => {
+    const w = listen();
+    w.send('error', near, PHOTO_FAILURES_TO_STOP - 1);
+    expect(w.stops()).toBe(0);
+    w.send('error', { sourceId: 'arcgis-world-imagery' }, 5);
+    expect(w.stops()).toBe(1);
+  });
+  test('a photo in between, another source, or a detached map does not stop it', () => {
+    const w = listen();
+    w.send('error', near, PHOTO_FAILURES_TO_STOP - 1);
+    w.send('sourcedata', { ...near, tile: {} });
+    w.send('error', near, PHOTO_FAILURES_TO_STOP - 1);
+    w.send('error', { sourceId: 'gibs-black-marble' }, 50);
+    w.send('error', {}, 50);
+    expect(w.stops()).toBe(0);
+    w.detach();
+    w.send('error', near, 50);
+    expect(w.stops()).toBe(0);
+  });
+  test('the map then looks as it does without a key', () => {
+    for (const view of ['dark', 'satellite', 'auto', 'night'] as const) {
+      const stopped = createBasemap(base, both).states({ view, photoStopped: true });
+      const without = createBasemap(base, keyless).states({ view });
+      for (const s of without) expect(find(stopped, s.id)).toEqual(s);
+      for (const id of ['std-satellite', 'std-satellite-near']) expect(find(stopped, id)?.visibility).toBe('none');
+    }
+  });
+});
+
+test('the style names are white; icons and lines keep their paint', () => {
+  const named = readableNames({ layers: [{ type: 'symbol', layout: { 'text-field': 'x' }, paint: { 'icon-opacity': 0.7, 'text-color': '#000' } }, { type: 'symbol', paint: { 'icon-opacity': 0.5 } }, { type: 'line' }] });
+  expect(named.layers[0]!.paint).toMatchObject({ 'text-color': '#ffffff', 'icon-opacity': 0.7 });
+  expect(named.layers.slice(1)).toEqual([{ type: 'symbol', paint: { 'icon-opacity': 0.5 } }, { type: 'line' }]);
 });
 
 describe('style and live switch', () => {
