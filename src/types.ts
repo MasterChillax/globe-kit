@@ -37,6 +37,8 @@ export interface Provider {
   minzoom?: number;
   /** Source maxzoom: the last zoom the provider serves tiles for. */
   maxzoom?: number;
+  /** Daily imagery: the zoom from which the layer is drawn. */
+  layerMinzoom?: number;
   /** Layer maxzoom: the zoom from which the layer is hidden (MapLibre semantics). Omit to draw at every zoom. */
   layerMaxzoom?: number;
   /** Vector styles whose own TileJSON already carries the required credit — MapLibre shows it, apps must not repeat it. */

@@ -1,5 +1,6 @@
 import type { Provider } from './types';
 import type { RasterSourceSpec } from './resolve-stack';
+import { PHOTO_TONES, type PhotoTone } from './tone';
 
 /** Daily NASA imagery. The date is not in the registry: it is looked up, chosen for the place, and shown to the viewer. */
 export interface RecentImagery {
@@ -11,6 +12,8 @@ export interface RecentImagery {
   datesUrl: string;
   tileSize: number;
   maxzoom: number;
+  /** Farther out a 30 m picture shows the edges of the day's pass: empty tiles, a chessboard. */
+  layerMinzoom: number;
   layerMaxzoom: number;
   attribution: string;
   /** Days before today that must have passed: a whole-Earth day is only complete the day after. */
@@ -21,7 +24,7 @@ export interface RecentImagery {
 
 export function recentImageryOf(p: Provider): RecentImagery {
   if (!p.recent) throw new Error(`globe-kit registry: ${p.id} is daily imagery without its date rule`);
-  return { id: p.id, tiles: p.tiles![0]!, tileSize: p.tileSize!, maxzoom: p.maxzoom!, layerMaxzoom: p.layerMaxzoom!, attribution: p.attribution, ...p.recent };
+  return { id: p.id, tiles: p.tiles![0]!, tileSize: p.tileSize!, maxzoom: p.maxzoom!, layerMinzoom: p.layerMinzoom ?? 0, layerMaxzoom: p.layerMaxzoom!, attribution: p.attribution, ...p.recent };
 }
 
 const DAY_MS = 86_400_000;
@@ -120,13 +123,20 @@ export function browserPorts(): RecentPorts {
 
 export const RECENT_LAYER = 'std-recent';
 
-/** Source and layer for a pick. Put the layer under the style's first name, above the photo. */
-export function recentLayer({ imagery, date }: Pick<RecentPick, 'imagery' | 'date'>): { source: RasterSourceSpec; layer: { id: string; type: 'raster'; source: string; maxzoom: number } } {
+export interface RecentLayer { id: string; type: 'raster'; source: string; minzoom: number; maxzoom: number; paint: Record<string, number> }
+
+/** Source and layer for a pick, in the tone of the other photos. Put the layer under the style's first name, above the photo. */
+export function recentLayer({ imagery, date }: Pick<RecentPick, 'imagery' | 'date'>, tone: PhotoTone = 'muted'): { source: RasterSourceSpec; layer: RecentLayer } {
+  const { saturation, brightnessMax } = PHOTO_TONES[tone];
   return {
     source: { type: 'raster', tiles: [imagery.tiles.replace('{DATE}', date)], tileSize: imagery.tileSize, maxzoom: imagery.maxzoom, attribution: imagery.attribution },
-    layer: { id: RECENT_LAYER, type: 'raster', source: RECENT_LAYER, maxzoom: imagery.layerMaxzoom },
+    layer: { id: RECENT_LAYER, type: 'raster', source: RECENT_LAYER, minzoom: imagery.layerMinzoom, maxzoom: imagery.layerMaxzoom, paint: { 'raster-saturation': saturation, 'raster-brightness-max': brightnessMax } },
   };
 }
 
-/** What the screen must say while a daily picture is drawn. */
-export const recentCaption = ({ imagery, date, cloudy }: RecentPick): string => `촬영 ${date} · ${imagery.label}${cloudy ? ' · 구름 많음' : ''}`;
+/** What the screen must say at this zoom: the day of the picture while it is drawn, and where to find it when it is not. */
+export function recentCaption({ imagery, date, cloudy }: RecentPick, zoom: number): string {
+  if (zoom < imagery.layerMinzoom) return `${imagery.label}: 더 가까이 가면 보입니다(줌 ${imagery.layerMinzoom}부터)`;
+  if (zoom >= imagery.layerMaxzoom) return `${imagery.label}: 더 멀어지면 보입니다(줌 ${imagery.layerMaxzoom}까지)`;
+  return `촬영 ${date} · ${imagery.label}${cloudy ? ' · 구름 많음' : ''}`;
+}

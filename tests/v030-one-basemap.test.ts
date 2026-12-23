@@ -34,7 +34,7 @@ const drawn = (states: LayerState[], id: string, zoom: number) => {
 };
 const photos = ['std-overview', 'std-satellite', 'std-satellite-near', 'std-korea-satellite'];
 const CHOICES: BasemapChoice[] = (['dark', 'satellite', 'auto', 'night'] as const).flatMap((view) =>
-  [{ view }, { view, korea: true }, { view, tone: 'full' as const }, { view, photoStopped: true }, { view, korea: true, photoStopped: true }, { view, recent: { layerMaxzoom: 14 } }, { view, recent: { layerMaxzoom: 11 } }]);
+  [{ view }, { view, korea: true }, { view, tone: 'full' as const }, { view, photoStopped: true }, { view, korea: true, photoStopped: true }, { view, recent: { layerMinzoom: 11, layerMaxzoom: 14 } }, { view, recent: { layerMinzoom: 0, layerMaxzoom: 11 } }]);
 
 describe('the three views', () => {
   test('auto is the dark map from afar and the photo near a facility, and asks for no photo tile from afar', () => {
@@ -96,7 +96,9 @@ describe('what the vector map gives up', () => {
       for (let z = 0; z < 22; z += 0.25) {
         const isPhoto = basemap.photoZooms(choice).some(([from, to]) => z >= from && z < to);
         for (const [id, minzoom] of [['building', 12], ['aeroway-area', 4], ['std-buildings-3d', 14], ['std-hillshade', 0]] as const) {
-          expect(drawn(s, id, z), `${id} at z${z}`).toBe(!isPhoto && z >= minzoom);
+          if (isPhoto) expect(drawn(s, id, z), `${id} at z${z}`).toBe(false);
+          // Past a daily picture in the middle of the zooms a layer does not come back: it holds one range.
+          else if (!choice.recent) expect(drawn(s, id, z), `${id} at z${z}`).toBe(z >= minzoom);
         }
       }
     }
@@ -111,8 +113,16 @@ describe('what the vector map gives up', () => {
   test('under a daily picture the roads are faint to its last zoom, and whole again after it on the dark map', () => {
     const basemap = createBasemap(base, both);
     const roads = (choice: BasemapChoice) => find(basemap.states(choice), 'highway')?.paint;
-    expect(roads({ view: 'dark', recent: { layerMaxzoom: 14 } })).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 0, 0.35, 14, 0.9] });
-    expect(roads({ view: 'auto', recent: { layerMaxzoom: 14 } })).toEqual({ 'line-opacity': 0.35 });
+    expect(roads({ view: 'dark', recent: { layerMinzoom: 11, layerMaxzoom: 14 } })).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 11, 0.35, 14, 0.9] });
+    expect(roads({ view: 'auto', recent: { layerMinzoom: 11, layerMaxzoom: 14 } })).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 11, 0.35] });
+  });
+  test('an app can give its own names another colour just where a photo is', () => {
+    const basemap = createBasemap(base, both);
+    const colours = { map: '#9ab', photo: '#fff' };
+    expect(basemap.overPhoto({ view: 'dark' }, colours)).toBe('#9ab');
+    expect(basemap.overPhoto({ view: 'satellite' }, colours)).toBe('#fff');
+    expect(basemap.overPhoto({ view: 'auto' }, colours)).toEqual(['step', ['zoom'], '#9ab', 11.5, '#fff']);
+    expect(basemap.overPhoto({ view: 'auto', photoStopped: true }, colours)).toBe('#9ab');
   });
   test('a layer the app hid stays hidden in every view', () => {
     const hidden = { ...base, layers: base.layers.map((l) => (l.id === 'building' || l.id === 'highway' ? { ...l, layout: { visibility: 'none' } } : l)) };
