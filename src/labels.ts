@@ -100,3 +100,17 @@ export function seaNameLayerFrom(
     paint: { ...SEA_NAME_PAINT_DARK, ...(opts.paint ?? {}) },
   };
 }
+
+/**
+ * The style writes its names in near-black, unreadable on the dark map and on a photo. White without an outline: around
+ * small road names a dark outline itself reads as black letters (KINX and Jarvis globes, measured). For a fetched style,
+ * before the map gets it; an app's own names are not touched.
+ */
+export function readableNames<T extends { layers: { type: string; layout?: unknown; paint?: unknown }[] }>(style: T): T {
+  return {
+    ...style,
+    layers: style.layers.map((layer) => (layer.type === 'symbol' && (layer.layout as Record<string, unknown> | undefined)?.['text-field']
+      ? { ...layer, paint: { ...(layer.paint as object | undefined), 'text-color': '#ffffff', 'text-halo-color': '#ffffff', 'text-halo-width': 0, 'text-halo-blur': 0 } }
+      : layer)),
+  };
+}

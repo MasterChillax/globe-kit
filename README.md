@@ -56,9 +56,39 @@ const stack = resolveStack(registry, {
 
 CI 게이트(앱 쪽): 앱의 실제 프로필로 `resolveStack` 결과 스냅샷을 픽스처와 대조하고, 최종 스타일에 `validateStyleMin(style, registry, { platform, app, today })` 이 0건인지, 그리고 위반을 주입한 사본이 **빨강**인지 둘 다 검사한다.
 
+## 바탕 한 벌 (v0.3.0)
+
+앱마다 따로 정하던 "어느 줌에서 무엇을 그리나"를 `createBasemap` 하나가 정한다. 처음 여는 스타일과 켜 둔 지도의 전환이 같은 규칙에서 나온다.
+
+```ts
+const base = readableNames(localizeLabels(fetchedStyle));   // 한국어 먼저, 흰 이름(앱이 자기 색을 입혀도 된다)
+const basemap = createBasemap(base, stack);
+new maplibregl.Map({ style: basemap.style({ view: 'auto' }), ... });
+applyBasemap(map, basemap.states({ view: 'satellite' }));   // 전환
+droppedNotes(stack);                                 // ['위성 사진: 키 없음'] → 화면에 그대로
+```
+
+| 보기 | 그리는 것 |
+|---|---|
+| `dark` | 벡터 지도, 지형 음영, z14부터 3D 건물 |
+| `satellite` | Esri 사진(키 없으면 z9까지 Blue Marble) |
+| `auto` | 멀리서는 `dark`, z11.5–12.5에서 사진으로. 멀리서는 사진 타일을 요청하지 않는다 |
+| `night` | z10까지 Black Marble, 그다음은 벡터 지도 |
+
+- **키를 먼저 묻는다**: `askPhotoKey(key)`가 `accepted`일 때 사진을 쓴다. `refused`면 `photoStopped: true`로 열고 `PHOTO_REFUSED_NOTE`를 보인다. 타일 창구(`ibasemaps-api`)는 키처럼 생긴 글자면 틀리거나 만료된 것에도 사진을 준다. 만료와 허용 주소는 그 앞의 스타일 창구(`basemapstyles-api`)가 가린다(2026-12-24 실측). 타일이 온다고 키가 정상인 것이 아니다. 타일 주소 자체는 Esri 문서가 스타일의 바탕 서비스로 적은 것이다(https://developers.arcgis.com/rest/basemap-styles/service-data/).
+- **보는 도중에 멈추면**: `watchPhotos(map, () => ...)`가 한 번 알린다. `photoStopped: true`로 바꾸고 `PHOTO_STOPPED_NOTE`를 보인다. 키가 없을 때와 같은 지도가 된다.
+- **앱별 하루 사용량**: 앱마다 키가 따로면 Esri가 세어 준다. location.arcgis.com 로그인 → Usage → Developer credentials → 키 선택. 날짜별 장수와 CSV가 나온다. 무료 한도는 계정 하나의 합계다.
+- **키는 로그인 뒤에만**: Next의 `/_next/static` 조각은 앱 안의 로그인 검사(proxy matcher)에서 빠지는 일이 많다. 앞단에서 막지 않는 앱은 키를 번들에 넣지 말고 로그인 뒤 API로 내려준다.
+- **사진 톤** `tone`: `muted`(기본, 앱의 점과 글자가 읽히게) / `full`. 값은 `PHOTO_TONES` 한 곳. 밝은 사막에서도 흰 이름의 대비가 4.6이 되게 잰 값이다. 청록·빨강 점은 사막에서 1.5 밑이라 앱이 어두운 테두리를 둘러야 한다.
+- **이음매**: Esri는 z10까지와 z11부터가 다른 사진이다. 소스를 나눠 서로의 타일로 빈자리를 채우지 않는다.
+- **사진 위의 벡터**: 불투명한 면, 지형 음영, 3D 건물은 사진이 있는 줌에서 빠지고 도로는 옅어진다.
+- **한국 사진** `korea`: 기본은 꺼짐. `koreaPhotoFits(stack, 화면 경계)`가 참일 때만 켠다. V-World 약관은 내용 변경을 금지하므로 톤을 걸지 않는다.
+- **최근 위성** `stack.recent`: 날짜가 있어야 소스가 된다. `newestPicture(후보, 위치, 오늘, ports)`가 그 자리에서 구름이 적은 가장 최근 날을 찾고(모두 흐리면 가장 맑은 날을 「구름 많음」으로), `recentCaption`을 화면에 보인다. 브라우저의 `ports`는 `browserPorts()`. 켜 둔 동안 `states({ view, recent })`에 넣어야 도로와 면이 비켜 준다.
+- `pnpm live-check`: 실제 스타일과 실제 NASA 응답으로 확인(네트워크, 키 없음, CI 밖).
+
 ## 레지스트리 `registry/providers.json`
 
-공급자 7: `openfreemap-dark`(벡터 기본) · `gibs-bluemarble`(z≤8 오버뷰) · `gibs-black-marble`(야간) · `arcgis-world-imagery`(키) · `vworld-satellite`/`vworld-hybrid`(한국, 키+동의) · `terrarium-dem`(웹 지형). 각 항목은 라이선스 원문 URL·검증일·usage/exposure/platforms·캐시 가능 여부·키 이름을 갖는다.
+공급자 7에 날마다 영상 3(`gibs-viirs-daily`·`gibs-hls-s30`·`gibs-hls-l30`): `openfreemap-dark`(벡터 기본) · `gibs-bluemarble`(z≤8 오버뷰) · `gibs-black-marble`(야간) · `arcgis-world-imagery`(키) · `vworld-satellite`/`vworld-hybrid`(한국, 키+동의) · `terrarium-dem`(웹 지형). 각 항목은 라이선스 원문 URL·검증일·usage/exposure/platforms·캐시 가능 여부·키 이름을 갖는다.
 `denied[]` 는 금지 호스트, `waivers[]` 는 앱별 한시 예외(만료일·이슈 필수 — RainViewer·TeleGeography 는 KINX 한정 2026-11-15 까지).
 
 키 값은 이 저장소 어디에도 없다. 앱이 `keys()` 로 넘긴다. 공개 저장소(MIT)라 CI 토큰이 필요 없다.

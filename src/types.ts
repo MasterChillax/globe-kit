@@ -3,7 +3,7 @@ export type Usage = 'personal' | 'internal' | 'commercial';
 export type Exposure = 'private' | 'public';
 export type Platform = 'web' | 'native';
 export type ProviderKind = 'vector-style' | 'raster' | 'raster-dem';
-export type Role = 'basemap' | 'overview' | 'satellite' | 'night' | 'korea-satellite' | 'korea-labels' | 'terrain';
+export type Role = 'basemap' | 'overview' | 'satellite' | 'night' | 'korea-satellite' | 'korea-labels' | 'terrain' | 'recent';
 
 export interface License {
   name: string;
@@ -45,6 +45,8 @@ export interface Provider {
   opacity?: number;
   visibility?: 'visible' | 'none';
   encoding?: 'terrarium' | 'mapbox';
+  /** Daily imagery only (role `recent`): the tile URL carries {DATE}, chosen by newestPicture(). */
+  recent?: { label: string; datesUrl: string; settleDays: number; lookbackDays: number };
 }
 
 export interface Denied { host: string; reason: string }
