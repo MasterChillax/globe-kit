@@ -15,7 +15,7 @@ export interface BasemapChoice {
   tone?: PhotoTone;
   /** Show the Korean photo. Only pass true while koreaPhotoFits() says the whole view lies inside it. */
   korea?: boolean;
-  /** Esri stopped answering (watchPhotos): draw what there would be without it, and show PHOTO_STOPPED_NOTE. */
+  /** Esri refused the key (askPhotoKey) or stopped answering (watchPhotos): draw what there would be without it, and say why. */
   photoStopped?: boolean;
   /** The daily picture on the map (recentLayer), or null: the vector map gives way to it as to any photo. */
   recent?: { layerMaxzoom: number } | null;
@@ -257,7 +257,28 @@ export function applyBasemap(map: BasemapMap, states: readonly LayerState[]): vo
   }
 }
 
-export const PHOTO_STOPPED_NOTE = '위성 사진이 오지 않아 다른 지도로 보여 줍니다. 이번 달 무료 한도를 다 썼거나 키가 만료됐을 수 있습니다.';
+export const PHOTO_STOPPED_NOTE = '위성 사진이 오지 않아 다른 지도로 보여 줍니다. 이번 달 무료 한도를 다 썼을 수 있습니다.';
+export const PHOTO_REFUSED_NOTE = '위성 사진을 쓸 수 없어 다른 지도로 보여 줍니다. 키가 만료됐거나 이 주소에서 쓸 수 없는 키입니다.';
+
+export type PhotoKeyAnswer = 'accepted' | 'refused' | 'unreachable';
+const PHOTO_STYLE_URL = 'https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery';
+
+/**
+ * Asks Esri whether this key may be used from this address. Ask before the first photo: the tile service serves anything
+ * shaped like a key, expired or not, and only the style service in front of it checks expiry and allowed addresses. A
+ * refused key must not draw photos, though the tiles would come. `unreachable` says nothing about the key.
+ */
+export async function askPhotoKey(key: string, request: (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }> = (url) => fetch(url)): Promise<PhotoKeyAnswer> {
+  try {
+    const answer = await request(`${PHOTO_STYLE_URL}?token=${encodeURIComponent(key)}`);
+    if (answer.status >= 500) return 'unreachable';
+    if (!answer.ok) return 'refused';
+    // Esri also refuses with HTTP 200 and an error in the body.
+    return (await answer.json() as { error?: unknown }).error ? 'refused' : 'accepted';
+  } catch {
+    return 'unreachable';
+  }
+}
 /** Failures in a row, with no photo tile in between. A single lost tile is not a stop. */
 export const PHOTO_FAILURES_TO_STOP = 6;
 
@@ -268,8 +289,8 @@ export interface PhotoEvents {
 }
 
 /**
- * Calls `onStop` once when Esri stops giving photos: the month's allowance is spent, the key has expired, or the service
- * is down. Esri refuses with HTTP 200 and an error text, so the only sign in a browser is a tile that is not an image.
+ * Calls `onStop` once when photos stop coming while the map is open. The tile service refuses with HTTP 200 and an error
+ * text, so the only sign in a browser is a tile that is not an image. A bad key is askPhotoKey's to find, not this one's.
  */
 export function watchPhotos(map: PhotoEvents, onStop: () => void): () => void {
   const isEsri = (event: PhotoEvent): boolean => Boolean(event.sourceId?.startsWith(ESRI_SOURCE));

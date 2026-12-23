@@ -1,7 +1,7 @@
 import { validateStyleMin as specValidate } from '@maplibre/maplibre-gl-style-spec';
 import { describe, expect, test } from 'vitest';
 import {
-  applyBasemap, createBasemap, droppedNotes, keysFrom, koreaPhotoFits, loadRegistry, readableNames, PHOTO_FAILURES_TO_STOP, resolveStack, validateStyleMin, watchPhotos,
+  applyBasemap, askPhotoKey, createBasemap, droppedNotes, keysFrom, koreaPhotoFits, loadRegistry, readableNames, PHOTO_FAILURES_TO_STOP, resolveStack, validateStyleMin, watchPhotos,
   type PhotoEvent,
   type BasemapChoice, type BasemapStyle, type LayerState,
 } from '../src/index';
@@ -124,6 +124,25 @@ describe('what the vector map gives up', () => {
     const ids = createBasemap(base, both).style({ view: 'dark' }).layers.map((l) => l.id);
     expect(ids.indexOf('std-buildings-3d')).toBe(ids.indexOf('highway') + 1);
     expect(ids.indexOf('std-night')).toBe(ids.indexOf('water_name') - 1);
+  });
+});
+
+describe('asking Esri about the key', () => {
+  const answer = (status: number, body: unknown) => async () => ({ ok: status < 400, status, json: async () => body });
+  test.each([
+    ['accepted', answer(200, { version: 8 })],
+    ['refused', answer(401, { error: { code: 498 } })],
+    ['refused', answer(200, { error: { code: 498 } })],
+    ['refused', answer(403, {})],
+    ['unreachable', answer(503, {})],
+    ['unreachable', async () => { throw new TypeError('offline'); }],
+  ] as const)('%s', async (expected, request) => {
+    expect(await askPhotoKey('k', request)).toBe(expected);
+  });
+  test('asks the style service, which checks the key, and not the tiles, which do not', async () => {
+    let asked = '';
+    await askPhotoKey('a+b', async (url) => { asked = url; return answer(200, {})(); });
+    expect(asked).toMatch(/^https:\/\/basemapstyles-api\.arcgis\.com\/.*\?token=a%2Bb$/);
   });
 });
 

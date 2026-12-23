@@ -75,9 +75,10 @@ droppedNotes(stack);                                 // ['위성 사진: 키 없
 | `auto` | 멀리서는 `dark`, z11.5–12.5에서 사진으로. 멀리서는 사진 타일을 요청하지 않는다 |
 | `night` | z10까지 Black Marble, 그다음은 벡터 지도 |
 
-- **사진이 멈추면**: `watchPhotos(map, () => ...)`가 한 번 알린다. `states({ view, photoStopped: true })`로 바꾸고 `PHOTO_STOPPED_NOTE`를 보인다. 키가 없을 때와 같은 지도가 된다. Esri는 거절할 때도 HTTP 200에 오류 글을 주므로 상태 코드로는 알 수 없다(2026-12-23 실측).
+- **키를 먼저 묻는다**: `askPhotoKey(key)`가 `accepted`일 때 사진을 쓴다. `refused`면 `photoStopped: true`로 열고 `PHOTO_REFUSED_NOTE`를 보인다. 타일 창구(`ibasemaps-api`)는 키처럼 생긴 글자면 틀리거나 만료된 것에도 사진을 준다. 만료와 허용 주소는 그 앞의 스타일 창구(`basemapstyles-api`)가 가린다(2026-12-24 실측). 타일이 온다고 키가 정상인 것이 아니다. 타일 주소 자체는 Esri 문서가 스타일의 바탕 서비스로 적은 것이다(https://developers.arcgis.com/rest/basemap-styles/service-data/).
+- **보는 도중에 멈추면**: `watchPhotos(map, () => ...)`가 한 번 알린다. `photoStopped: true`로 바꾸고 `PHOTO_STOPPED_NOTE`를 보인다. 키가 없을 때와 같은 지도가 된다.
 - **앱별 하루 사용량**: 앱마다 키가 따로면 Esri가 세어 준다. location.arcgis.com 로그인 → Usage → Developer credentials → 키 선택. 날짜별 장수와 CSV가 나온다. 무료 한도는 계정 하나의 합계다.
-- **허용 주소(referrer)를 믿지 말 것**: Esri 문서는 허용 주소가 키를 그 도메인으로 묶는다고 하지만, `ibasemaps-api`의 World Imagery는 허용 밖 주소와 빈 Referer에도, **만료된 키**에도 진짜 타일을 주었다(2026-12-23 실측). 타일이 온다고 키가 살아 있는 것이 아니다. 같은 키를 `basemapstyles-api`는 401로 거절했다. 만료일은 콘솔에서 본다. 키는 로그인 뒤에만 내려가게 한다. Next의 `/_next/static` 조각은 앱 안의 로그인 검사(proxy matcher)에서 빠지는 일이 많으니, 앞단에서 막지 않는 앱은 키를 번들에 넣지 말고 로그인 뒤 API로 내려준다.
+- **키는 로그인 뒤에만**: Next의 `/_next/static` 조각은 앱 안의 로그인 검사(proxy matcher)에서 빠지는 일이 많다. 앞단에서 막지 않는 앱은 키를 번들에 넣지 말고 로그인 뒤 API로 내려준다.
 - **사진 톤** `tone`: `muted`(기본, 앱의 점과 글자가 읽히게) / `full`. 값은 `PHOTO_TONES` 한 곳.
 - **이음매**: Esri는 z10까지와 z11부터가 다른 사진이다. 소스를 나눠 서로의 타일로 빈자리를 채우지 않는다.
 - **사진 위의 벡터**: 불투명한 면, 지형 음영, 3D 건물은 사진이 있는 줌에서 빠지고 도로는 옅어진다.
