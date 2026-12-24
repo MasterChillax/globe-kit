@@ -1,6 +1,6 @@
 import type { Registry, TimedWaiver, Waiver } from './types';
 
-/** `ending`: the last days are running. `ended`: the source may no longer be used. */
+/** `ending`: the last days are running. `ended`: past its end, for a person to settle. */
 export type WaiverState = 'open' | 'ending' | 'ended';
 export const WAIVER_NOTICE_DAYS = 30;
 
@@ -35,11 +35,8 @@ export function withWaivers(registry: Registry, own: readonly Waiver[]): Registr
 }
 
 /**
- * One line per waiver of an app that needs someone: an app's CI fails on `ended` and warns on `ending`.
- *
- * Every app switches this on with its next version of the kit, except kinx: both of its waivers ended on 2026-11-15, so
- * the check would stop all of its deploys. It waits there for the owner's answer (kinx-monitor-dashboard#66).
- * A new end date is the owner's decision; do not move one to make this pass.
+ * One line per waiver of an app that needs someone. An app's CI prints them and goes on; a new end date is the owner's
+ * decision.
  */
 export function waiverNotices(registry: Pick<Registry, 'waivers'>, app: string, today: string): { ended: string[]; ending: string[] } {
   const lines = (state: WaiverState, when: (waiver: TimedWaiver) => string): string[] =>

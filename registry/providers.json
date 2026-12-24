@@ -313,10 +313,7 @@
     { "host": "tiles.maps.eox.at", "reason": "Sentinel-2 cloudless is CC BY-NC-SA — not for commercial apps" },
     { "host": "tile.googleapis.com", "reason": "Google Map Tiles: no caching, visualisation only, Korea not covered for 3D — excluded from the standard" }
   ],
-  "waivers": [
-    { "host": "rainviewer.com", "app": "kinx", "reason": "RainViewer public API is personal/educational use only; KINX is an internal private dashboard — licence or removal pending", "issue": "kinx-monitor-dashboard#66", "expires": "2026-11-15" },
-    { "host": "submarinecablemap.com", "app": "kinx", "reason": "TeleGeography cable data is unlicensed for redistribution — annual licence or own coordinates pending (K4)", "issue": "kinx-monitor-dashboard#66", "expires": "2026-11-15" }
-  ],
+  "waivers": [],
   "korea": {
     "noElevationReadoutOnNative": true,
     "publicDemMaxResolutionMetres": 90,

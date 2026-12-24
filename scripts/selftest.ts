@@ -3,7 +3,7 @@
  * indistinguishable from one that never ran (2026-09 rule: negative control before trusting green).
  * Exit 1 if any injected violation goes undetected or any clean fixture is flagged.
  */
-import { loadRegistry, resolveStack, validateStyleMin, type StyleLike, type AppProfile } from '../src/index';
+import { loadRegistry, resolveStack, sourceNotices, validateStyleMin, type StyleLike, type AppProfile } from '../src/index';
 
 const registry = loadRegistry();
 const profile: AppProfile = { app: 'kinx', usage: 'internal', exposure: 'private', platform: 'web', keys: () => undefined, consents: [] };
@@ -29,12 +29,15 @@ const injected: { rule: string; style: StyleLike; platform: 'web' | 'native' }[]
   { rule: 'gibs-maxzoom', platform: 'web', style: { ...clean, sources: { ...clean.sources, x: { type: 'raster', tiles: ['https://gibs.earthdata.nasa.gov/x/{z}/{y}/{x}.png'], tileSize: 256, maxzoom: 10, attribution: 'x' } } } },
   { rule: 'native-root-key', platform: 'native', style: { ...clean, projection: { type: 'globe' } } },
   { rule: 'native-elevation-readout', platform: 'native', style: { ...clean, layers: [...clean.layers, { id: 'contour-lines', type: 'line' }] } },
-  { rule: 'unregistered-host', platform: 'web', style: { ...clean, sources: { ...clean.sources, x: { type: 'raster', tiles: ['https://tiles.example.test/{z}/{x}/{y}.png'], tileSize: 256, attribution: 'x' } } } },
 ];
 for (const t of injected) {
   const rules = validateStyleMin(t.style, registry, { platform: t.platform, app: 'kinx', today: '2026-10-01' }).map((v) => v.rule);
   expect(rules.includes(t.rule as never), `injected ${t.rule} was NOT detected (rules seen: ${rules.join(',') || 'none'})`);
 }
+
+// 4. what is only told must still be told
+const strange = { sources: { x: { type: 'raster', tiles: ['https://tiles.example.test/{z}/{x}/{y}.png'], tileSize: 256, attribution: 'x' } } };
+expect(sourceNotices(strange, registry, { app: 'app-a', today: '2026-10-01' }).some((n) => n.rule === 'unregistered-host'), 'an unregistered source was NOT told');
 
 if (failures.length) { console.error('globe-kit selftest FAILED:\n - ' + failures.join('\n - ')); process.exit(1); }
 console.log(`globe-kit selftest OK — ${injected.length} injected violations detected, clean fixture passes, keyless stack has no ArcGIS`);

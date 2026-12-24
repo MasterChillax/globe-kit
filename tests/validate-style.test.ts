@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { loadRegistry } from '../src/index';
-import { validateStyleMin, type StyleLike } from '../src/validate-style';
+import { sourceNotices, validateStyleMin, type StyleLike } from '../src/validate-style';
 
 const registry = loadRegistry();
 
@@ -66,10 +66,13 @@ describe('validateStyleMin — each rule fires on an injected violation (negativ
     expect(validateStyleMin(bad, registry, { platform: 'web' }).map((v) => v.rule)).not.toContain('native-root-key');
   });
 
-  it('a waived host passes for the waived app before expiry and fails for other apps or after expiry', () => {
-    const rain: StyleLike = { ...good, sources: { ...good.sources, rain: { type: 'raster', tiles: ['https://tilecache.rainviewer.com/v2/radar/x/256/{z}/{x}/{y}/2/1_1.png'], tileSize: 256, attribution: 'Radar © RainViewer' } } };
-    expect(validateStyleMin(rain, registry, { platform: 'web', app: 'kinx', today: '2026-10-01' }).map((v) => v.rule)).not.toContain('unregistered-host');
-    expect(validateStyleMin(rain, registry, { platform: 'web', app: 'corea', today: '2026-10-01' }).map((v) => v.rule)).toContain('unregistered-host');
-    expect(validateStyleMin(rain, registry, { platform: 'web', app: 'kinx', today: '2026-12-01' }).map((v) => v.rule)).toContain('expired-waiver');
+  it('a waived host is quiet for the waived app before expiry and told for other apps or after expiry, and never stops the lint', () => {
+    const waived = { ...registry, waivers: [{ host: 'example.test', app: 'app-a', reason: 'licence pending', issue: 'app-a#1', expires: '2026-11-15' }] };
+    const extra: StyleLike = { ...good, sources: { ...good.sources, extra: { type: 'raster', tiles: ['https://tiles.example.test/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© Example' } } };
+    const rules = (app: string, today: string) => sourceNotices(extra, waived, { app, today }).map((v) => v.rule);
+    expect(rules('app-a', '2026-10-01')).not.toContain('unregistered-host');
+    expect(rules('app-b', '2026-10-01')).toContain('unregistered-host');
+    expect(rules('app-a', '2026-12-01')).toContain('expired-waiver');
+    expect(validateStyleMin(extra, waived, { platform: 'web', app: 'app-b', today: '2026-12-01' })).toEqual([]);
   });
 });

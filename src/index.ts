@@ -7,10 +7,10 @@ export type { AppProfile, ResolvedStack, RasterSourceSpec, RasterLayerSpec, Drop
 export { firstSymbolLayerId, insertUnderLabels, fillsAboveAnchor } from './anchors';
 export type { StyleLayerLike } from './anchors';
 export { resolveBasemapStyleUrl } from './style-url';
-export { validateStyleMin } from './validate-style';
+export { sourceNotices, validateStyleMin } from './validate-style';
 export { WAIVER_NOTICE_DAYS, waiverNotices, waiverState, withWaivers } from './waivers';
 export type { WaiverState } from './waivers';
-export type { StyleLike, Violation, Rule, ValidateOptions } from './validate-style';
+export type { NoticeRule, SourceNotice, StyleLike, Violation, Rule, ValidateOptions } from './validate-style';
 export { buildNotices } from './licenses';
 export { AUTO_FADE, BASEMAP_IDS, KOREA_FROM, PHOTO_BANDS, PHOTO_FAILURES_TO_STOP, PHOTO_LINE_OPACITY, PHOTO_REFUSED_NOTE, PHOTO_STOPPED_NOTE, applyBasemap, askPhotoKey, createBasemap, droppedNotes, koreaPhotoFits, watchPhotos } from './basemap';
 export type { Basemap, BasemapChoice, BasemapMap, BasemapStyle, BasemapView, LayerState, PhotoEvent, PhotoEvents, PhotoKeyAnswer, StyleLayer, ZoomRange } from './basemap';
