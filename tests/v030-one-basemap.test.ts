@@ -33,8 +33,8 @@ const drawn = (states: LayerState[], id: string, zoom: number) => {
   return Boolean(s && s.visibility === 'visible' && zoom >= s.minzoom && zoom < s.maxzoom);
 };
 const photos = ['std-overview', 'std-satellite', 'std-satellite-near', 'std-korea-satellite'];
-const CHOICES: BasemapChoice[] = (['dark', 'satellite', 'auto', 'night'] as const).flatMap((view) =>
-  [{ view }, { view, korea: true }, { view, tone: 'full' as const }, { view, photoStopped: true }, { view, korea: true, photoStopped: true }, { view, recent: { layerMinzoom: 11, layerMaxzoom: 14 } }, { view, recent: { layerMinzoom: 0, layerMaxzoom: 11 } }]);
+const CHOICES: BasemapChoice[] = (['dark', 'satellite', 'auto', 'night', 'korea'] as const).flatMap((view) =>
+  [{ view }, { view, korea: true }, { view, tone: 'full' as const }, { view, autoFade: [10.6, 11.2] as const }, { view, photoStopped: true }, { view, korea: true, photoStopped: true }, { view, recent: { layerMinzoom: 11, layerMaxzoom: 14 } }, { view, recent: { layerMinzoom: 0, layerMaxzoom: 11 } }]);
 
 describe('the three views', () => {
   test('auto is the dark map from afar and the photo near a facility, and asks for no photo tile from afar', () => {
@@ -64,14 +64,38 @@ describe('the three views', () => {
   });
 });
 
-describe('photo seams', () => {
-  test('in the automatic view the near photo always comes in over a far one, never over the dark map', () => {
-    const s = createBasemap(base, both).states({ view: 'auto' });
-    const far = find(s, 'std-satellite')!; const near = find(s, 'std-satellite-near')!;
-    const at = (stops: unknown[], zoom: number): number => { const [, , , z0, v0, z1, v1] = stops as [string, unknown, unknown, number, number, number, number]; return v0 + (v1 - v0) * Math.min(1, Math.max(0, (zoom - z0) / (z1 - z0))); };
-    expect(near.minzoom).toBeGreaterThan(far.minzoom);
-    for (let z = near.minzoom; z < 13; z += 0.05) expect(at(far.paint['raster-opacity'] as unknown[], z)).toBeGreaterThanOrEqual(at(near.paint['raster-opacity'] as unknown[], z) - 1e-9);
+describe('when the automatic view turns to photos', () => {
+  const FADES = [undefined, [11.5, 12.5], [10, 11], [9, 10], [10.8, 13]] as const;
+  const opacity = (s: LayerState[], id: string, zoom: number): number => {
+    const layer = find(s, id)!; if (zoom < layer.minzoom) return 0;
+    const stops = (layer.paint['raster-opacity'] as unknown[]).slice(3) as number[];
+    for (let i = 0; i < stops.length; i += 2) if (zoom < stops[i]!) return i === 0 ? stops[1]! : stops[i - 1]! + ((stops[i + 1]! - stops[i - 1]!) * (zoom - stops[i - 2]!)) / (stops[i]! - stops[i - 2]!);
+    return stops.at(-1)!;
+  };
+  test.each(FADES)('at %o: whole at its end, without a jump, and the near photo never ahead of the far one', (autoFade) => {
+    const [from, to] = autoFade ?? AUTO_FADE; const s = createBasemap(base, both).states({ view: 'auto', ...(autoFade && { autoFade }) });
+    let before = 0;
+    for (let z = from - 1; z < 14; z += 0.02) {
+      const [far, near] = [opacity(s, 'std-satellite', z), opacity(s, 'std-satellite-near', z)]; const seen = 1 - (1 - far) * (1 - near);
+      expect(near).toBeLessThanOrEqual(far + 1e-9); expect(Math.abs(seen - before)).toBeLessThan(0.1); before = seen;
+      if (z < from) expect(seen).toBe(0); if (z >= to) expect(far).toBeCloseTo(1, 9);
+    }
   });
+  test('roads, shade, names and fills follow the same zoom', () => {
+    const basemap = createBasemap(base, both); const choice = { view: 'auto', autoFade: [10.6, 11.2] } as const; const s = basemap.states(choice);
+    expect(basemap.photoZooms(choice)).toEqual([[10.6, 24]]);
+    expect(find(s, 'highway')?.paint).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 10.6, 0.35] });
+    expect(basemap.overPhoto(choice, { map: 'a', photo: 'b' })).toEqual(['step', ['zoom'], 'a', 10.6, 'b']);
+    for (const id of ['aeroway-area', 'std-hillshade', 'std-relief-water-water']) expect([drawn(s, id, 10.5), drawn(s, id, 10.6)], id).toEqual([true, false]);
+  });
+  test('an app that gives none gets the zooms of the seam, and one that gives a wrong pair is told', () => {
+    const basemap = createBasemap(base, both);
+    expect(find(basemap.states({ view: 'auto' }), 'std-satellite-near')?.paint['raster-opacity']).toEqual(['interpolate', ['linear'], ['zoom'], 10.6, 0, 11.2, 1]);
+    expect(() => basemap.states({ view: 'auto', autoFade: [12, 12] })).toThrow(/autoFade/);
+  });
+});
+
+describe('photo seams', () => {
   test('each Esri product has its own source, so a tile still loading is never filled with the other one', () => {
     const { sources } = createBasemap(base, both).style({ view: 'satellite' }) as { sources: Record<string, { minzoom?: number; maxzoom?: number }> };
     expect(sources['arcgis-world-imagery']!.maxzoom).toBe(10);
@@ -86,12 +110,27 @@ describe('photo seams', () => {
     expect(drawn(createBasemap(base, onlyKorea).states({ view: 'satellite', korea: true }), 'std-korea-satellite', 11)).toBe(true);
   });
   test('the Korean photo is drawn as served: its terms forbid changing content', () => {
-    expect(find(createBasemap(base, both).states({ view: 'auto', korea: true }), 'std-korea-satellite')?.paint).toEqual({});
+    const { paint } = find(createBasemap(base, both).states({ view: 'auto', korea: true }), 'std-korea-satellite')!;
+    expect(Object.keys(paint)).toEqual(['raster-opacity']);
+    expect((paint['raster-opacity'] as unknown[]).at(-1)).toBe(1);
   });
   test('a view across the edge of the Korean photo does not fit', () => {
     expect(koreaPhotoFits(both, { west: 128.9, south: 35.0, east: 129.1, north: 35.2 })).toBe(true);
     expect(koreaPhotoFits(both, { west: 131, south: 35, east: 133, north: 36 })).toBe(false);
     expect(koreaPhotoFits(keyless, { west: 128.9, south: 35.0, east: 129.1, north: 35.2 })).toBe(false);
+  });
+});
+
+describe('the Korean view', () => {
+  test('is the satellite view with the Korean photo from where that is one product, softly over Esri', () => {
+    const s = createBasemap(base, both).states({ view: 'korea' });
+    expect([drawn(s, 'std-korea-satellite', 10.9), drawn(s, 'std-korea-satellite', 11)]).toEqual([false, true]);
+    expect(drawn(s, 'std-satellite', 5) && drawn(s, 'std-satellite-near', 14)).toBe(true);
+    expect((find(s, 'std-korea-satellite')!.paint['raster-opacity'] as unknown[]).slice(3)).toEqual([11, 0, 11.4, 1]);
+  });
+  test('without Esri stands on Blue Marble and the dark map, as the satellite view does', () => {
+    const s = createBasemap(base, onlyKorea).states({ view: 'korea' });
+    expect([drawn(s, 'std-overview', 6), drawn(s, 'building', 10.9), drawn(s, 'std-korea-satellite', 14)]).toEqual([true, false, true]);
   });
 });
 

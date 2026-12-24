@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createBasemap, FIRST_VIEW, keysFrom, loadRegistry, nearPicturesFrom, RECENT_LAYER, resolveStack, startRecent, VIEWS, type RecentMap, type RecentPorts, type RecentState } from '../src/index';
+import { createBasemap, FIRST_VIEW, keysFrom, loadRegistry, nearPicturesFrom, RECENT_LAYER, resolveStack, startRecent, viewBlocked, VIEWS, type RecentMap, type RecentPorts, type RecentState } from '../src/index';
 
 const stack = resolveStack(loadRegistry(), { app: 'app-a', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom({}) });
 const dates = '<Domains><DimensionDomain><Domain>2026-12-10/2026-12-24/P1D</Domain></DimensionDomain></Domains>';
@@ -22,10 +22,27 @@ function start(zoom: number, ports: RecentPorts = { text: async () => dates, pix
 
 describe('the views', () => {
   test('have one order, start with the automatic one, and are all of the views a basemap can draw', () => {
-    expect(VIEWS.map((v) => v.id)).toEqual(['auto', 'satellite', 'dark', 'night']);
+    expect(VIEWS.map((v) => v.id)).toEqual(['auto', 'satellite', 'korea', 'dark', 'night']);
     expect(VIEWS[0].id).toBe(FIRST_VIEW);
     const basemap = createBasemap({ version: 8, sources: {}, layers: [] }, stack);
     for (const { id } of VIEWS) expect(() => basemap.states({ view: id })).not.toThrow();
+  });
+});
+
+describe('a view that cannot be picked', () => {
+  const korea = { west: 126, south: 34, east: 130, north: 38 };
+  const gulf = { west: 48, south: 22, east: 56, north: 28 };
+  const all = resolveStack(loadRegistry(), { app: 'app-a', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom({ ARCGIS_API_KEY: '{ARCGIS_API_KEY}', VWORLD_KEY: '{VWORLD_KEY}' }) });
+  test('with every key: the Korean one only where Korea is in view, even at its edge', () => {
+    expect(viewBlocked(all, 'korea', korea)).toBeNull();
+    expect(viewBlocked(all, 'korea', gulf)).toBe('한국 안에서만');
+    expect(viewBlocked(all, 'korea', { west: 100, south: 0, east: 127, north: 36 })).toBeNull();
+    for (const id of ['auto', 'satellite', 'dark', 'night'] as const) expect(viewBlocked(all, id, gulf)).toBeNull();
+  });
+  test('without a key says so, and the automatic and the dark one are always there', () => {
+    expect(viewBlocked(stack, 'satellite', korea)).toBe('위성 사진: 키 없음');
+    expect(viewBlocked(stack, 'korea', korea)).toBe('한국 상세 사진: 키 없음');
+    for (const id of ['auto', 'dark', 'night'] as const) expect(viewBlocked(stack, id, korea)).toBeNull();
   });
 });
 
