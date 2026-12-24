@@ -20,3 +20,9 @@ export { LABEL_PREFERENCE, HANGUL_NAME, SEA_NAME_PAINT_DARK, labelTextField, loc
 export type { LayerLike, SymbolLayerSpec, Expression } from './labels';
 export { PHOTO_TONES } from './tone';
 export type { PhotoTone } from './tone';
+export { BLINDNESSES, COLOUR_LIMITS, closeColours, colourDistance, contrast } from './colour-check';
+export type { Blindness, CloseColours } from './colour-check';
+export * from './look';
+export { MARK_PIXEL_RATIO, groupImage, markImage } from './mark-image';
+export { pulseReach, pulseSpots, pulseValues, startPulse } from './pulse';
+export type { Pulse, PulseMap, PulseSpot } from './pulse';

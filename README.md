@@ -108,6 +108,27 @@ test('지도 자료의 한시 허용을 알린다', () => {
 
 오늘 날짜를 고정하지 않는다. 고정하면 끝난 것을 아무도 모른다. 등록되지 않은 자료는 `sourceNotices(style, registry, { app, today })` 가 알린다(v0.3.4부터 `validateStyleMin` 은 이 둘로 실패하지 않는다). **알지 못하는 것**: 자료를 내려받아 앱의 파일로 넣으면 주소가 없어 이 검사로는 모른다.
 
+## 색, 기호, 깜빡임, 범례 (v0.4.0)
+같은 것은 어느 지도에서나 같은 색과 같은 모양이다. 색은 무엇인지, 채움과 점선은 어디까지 왔는지를 말한다. 초록은 앱의 주인공만 쓴다. 앱에 색 값을 직접 적지 않는다.
+
+```ts
+import { groupRadius, legendRows, linePaint, LINE_EDGE, markImage, markImageId, MARK_PIXEL_RATIO, POWER_FUEL, startPulse, STATUS_COLORS } from '@masterchillax/globe-kit';
+
+map.addImage(markImageId('gas', 'building'), markImage('gas', 'building'), { pixelRatio: MARK_PIXEL_RATIO });
+map.addImage(markImageId('power', 'running', 'solar'), markImage('power', 'running', POWER_FUEL.solar.color), { pixelRatio: MARK_PIXEL_RATIO }); // 둘째 층
+const { edge, line } = linePaint('gasPipe', 'planned', { edge: LINE_EDGE.photo }); // 테두리 층을 모든 선 아래에, 사진 위에서는 두껍게
+const pulse = startPulse(map, matchMedia('(prefers-reduced-motion: reduce)').matches);
+pulse.show([{ lon: 129, lat: 35 }, { lon: 127, lat: 37, from: groupRadius(12) + 1.5 }, { lon: 50, lat: 27, color: STATUS_COLORS.bad }]); // 줌이 바뀌면 다시
+legendRows(['gas', 'own']); // 언제나 표의 차례로: 주인공, 가스
+```
+
+- **그림 이름은 `markImageId`로 짓는다.** 바탕 스타일도 그림을 갖고 있다. OpenFreeMap에는 `industry`가 있어서, 그냥 종류 이름으로 넣으면 공장 그림이 대신 나온다.
+- **둘째 층**(`POWER_FUEL`, `VOLTAGE`, `CABLE_HOME`, `SUPPLIER_COLORS`, `SEA_MARKS`)은 한 종류 안의 구별이다. 모양은 그대로 두고 색만 바꾼다.
+- **고른 것**은 흰 고리(`PICKED_RING`)다. 파랑은 가스와 가깝다.
+- **`STATUS_COLORS.good`은 주인공과 거의 같은 초록이다.** 화살표, 부호, 글자 없이 색만으로 쓰지 않는다.
+- **앱의 도표 색도 같은 자로 잰다**: `expect(closeColours({ 매출: '#…', 영업이익: '#…' })).toEqual([])`. 기준은 보통 눈 15, 색각 이상 셋에서 8이다.
+- 색은 골라잡은 것이 아니라 셈한 것이다. 값을 바꾸면 `tests/look.test.ts`가 가까워진 짝을 말해 준다.
+
 키 값은 이 저장소 어디에도 없다. 앱이 `keys()` 로 넘긴다. 공개 저장소(MIT)라 CI 토큰이 필요 없다.
 
 ## 개발
