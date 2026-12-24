@@ -1,7 +1,7 @@
 import { validateStyleMin as specValidate } from '@maplibre/maplibre-gl-style-spec';
 import { describe, expect, test } from 'vitest';
 import {
-  applyBasemap, askPhotoKey, createBasemap, droppedNotes, keysFrom, koreaPhotoFits, loadRegistry, readableNames, PHOTO_FAILURES_TO_STOP, resolveStack, validateStyleMin, watchPhotos,
+  AUTO_FADE, applyBasemap, askPhotoKey, createBasemap, droppedNotes, keysFrom, koreaPhotoFits, loadRegistry, readableNames, PHOTO_FAILURES_TO_STOP, resolveStack, validateStyleMin, watchPhotos,
   type PhotoEvent,
   type BasemapChoice, type BasemapStyle, type LayerState,
 } from '../src/index';
@@ -39,10 +39,10 @@ const CHOICES: BasemapChoice[] = (['dark', 'satellite', 'auto', 'night'] as cons
 describe('the three views', () => {
   test('auto is the dark map from afar and the photo near a facility, and asks for no photo tile from afar', () => {
     const s = createBasemap(base, both).states({ view: 'auto' });
-    for (const z of [2, 6, 11]) for (const id of photos) expect(drawn(s, id, z)).toBe(false);
+    for (const z of [2, 6, AUTO_FADE[0] - 0.1]) for (const id of photos) expect(drawn(s, id, z)).toBe(false);
     expect(drawn(s, 'std-satellite-near', 14)).toBe(true);
-    expect(drawn(s, 'aeroway-area', 11)).toBe(true);
-    expect(drawn(s, 'aeroway-area', 12)).toBe(false);
+    expect(drawn(s, 'aeroway-area', AUTO_FADE[0] - 0.1)).toBe(true);
+    expect(drawn(s, 'aeroway-area', AUTO_FADE[0])).toBe(false);
   });
   test('satellite with a key never mixes in Blue Marble; without one Blue Marble stands alone to z9', () => {
     expect(drawn(createBasemap(base, both).states({ view: 'satellite' }), 'std-overview', 3)).toBe(false);
@@ -65,6 +65,13 @@ describe('the three views', () => {
 });
 
 describe('photo seams', () => {
+  test('in the automatic view the near photo always comes in over a far one, never over the dark map', () => {
+    const s = createBasemap(base, both).states({ view: 'auto' });
+    const far = find(s, 'std-satellite')!; const near = find(s, 'std-satellite-near')!;
+    const at = (stops: unknown[], zoom: number): number => { const [, , , z0, v0, z1, v1] = stops as [string, unknown, unknown, number, number, number, number]; return v0 + (v1 - v0) * Math.min(1, Math.max(0, (zoom - z0) / (z1 - z0))); };
+    expect(near.minzoom).toBeGreaterThan(far.minzoom);
+    for (let z = near.minzoom; z < 13; z += 0.05) expect(at(far.paint['raster-opacity'] as unknown[], z)).toBeGreaterThanOrEqual(at(near.paint['raster-opacity'] as unknown[], z) - 1e-9);
+  });
   test('each Esri product has its own source, so a tile still loading is never filled with the other one', () => {
     const { sources } = createBasemap(base, both).style({ view: 'satellite' }) as { sources: Record<string, { minzoom?: number; maxzoom?: number }> };
     expect(sources['arcgis-world-imagery']!.maxzoom).toBe(10);
@@ -106,7 +113,7 @@ describe('what the vector map gives up', () => {
   test('roads stay as a faint guide on a photo and come back whole on the dark map', () => {
     const basemap = createBasemap(base, both);
     expect(find(basemap.states({ view: 'satellite' }), 'highway')?.paint).toEqual({ 'line-opacity': 0.35 });
-    expect(find(basemap.states({ view: 'auto' }), 'highway')?.paint).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 11.5, 0.35] });
+    expect(find(basemap.states({ view: 'auto' }), 'highway')?.paint).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, AUTO_FADE[0], 0.35] });
     expect(find(basemap.states({ view: 'dark' }), 'highway')?.paint).toEqual({ 'line-opacity': 0.9 });
     expect(find(basemap.states({ view: 'satellite' }), 'boundary')).toBeUndefined();
   });
@@ -114,14 +121,14 @@ describe('what the vector map gives up', () => {
     const basemap = createBasemap(base, both);
     const roads = (choice: BasemapChoice) => find(basemap.states(choice), 'highway')?.paint;
     expect(roads({ view: 'dark', recent: { layerMinzoom: 11, layerMaxzoom: 14 } })).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 11, 0.35, 14, 0.9] });
-    expect(roads({ view: 'auto', recent: { layerMinzoom: 11, layerMaxzoom: 14 } })).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 11, 0.35] });
+    expect(roads({ view: 'auto', recent: { layerMinzoom: 11, layerMaxzoom: 14 } })).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, AUTO_FADE[0], 0.35] });
   });
   test('an app can give its own names another colour just where a photo is', () => {
     const basemap = createBasemap(base, both);
     const colours = { map: '#9ab', photo: '#fff' };
     expect(basemap.overPhoto({ view: 'dark' }, colours)).toBe('#9ab');
     expect(basemap.overPhoto({ view: 'satellite' }, colours)).toBe('#fff');
-    expect(basemap.overPhoto({ view: 'auto' }, colours)).toEqual(['step', ['zoom'], '#9ab', 11.5, '#fff']);
+    expect(basemap.overPhoto({ view: 'auto' }, colours)).toEqual(['step', ['zoom'], '#9ab', AUTO_FADE[0], '#fff']);
     expect(basemap.overPhoto({ view: 'auto', photoStopped: true }, colours)).toBe('#9ab');
   });
   test('a layer the app hid stays hidden in every view', () => {

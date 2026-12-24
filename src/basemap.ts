@@ -31,8 +31,8 @@ export const BASEMAP_IDS = {
  * gets its own source, and the near one fades in above the zoom where a settled view already holds only near tiles.
  */
 export const PHOTO_BANDS = { farTileMaxzoom: 10, nearTileMinzoom: 11, fade: [10.6, 11.2] } as const;
-/** In the automatic view the map is dark from afar and a photo near a facility. */
-export const AUTO_FADE = [11.5, 12.5] as const;
+/** In the automatic view the map is dark from afar and a photo from where a whole port or an industrial district fills it. */
+export const AUTO_FADE = [10, 11] as const;
 /** V-World's own tiles change photo and season with zoom: one photo inland from z11, and the next one from z15. Next to
  * Esri it may only stand where it stays one product. */
 export const KOREA_FROM = { alone: 11, overEsri: 15 } as const;
@@ -218,12 +218,13 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
       put(esri.id, showsPhoto(choice) && answers(choice), [from, MAX_ZOOM], {
         'raster-opacity': isAuto ? autoOpacity : 1, 'raster-saturation': backdrop('saturation'), 'raster-brightness-max': backdrop('brightnessMax'),
       });
-      put(BASEMAP_IDS.satelliteNear, showsPhoto(choice) && answers(choice), [Math.max(from, open), MAX_ZOOM], {
-        'raster-opacity': isAuto ? autoOpacity : ['interpolate', ['linear'], ['zoom'], open, 0, whole, 1], ...toned,
+      // Even in the automatic view: the far photo is there already, and the near one comes in over it.
+      put(BASEMAP_IDS.satelliteNear, showsPhoto(choice) && answers(choice), [open, MAX_ZOOM], {
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], open, 0, whole, 1], ...toned,
       });
     }
     // V-World's terms forbid changing its content, so its photo is drawn as served, without a tone.
-    if (korea) put(korea.id, showsPhoto(choice) && Boolean(choice.korea), [Math.max(koreaFrom(choice), isAuto ? AUTO_FADE[0] : 0), MAX_ZOOM]);
+    if (korea) put(korea.id, showsPhoto(choice) && Boolean(choice.korea), [koreaFrom(choice), MAX_ZOOM]);
     if (night) put(night.id, choice.view === 'night', rangeOf(night));
 
     for (const layer of above) {
