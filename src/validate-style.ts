@@ -1,3 +1,4 @@
+import { waiverState } from './waivers';
 import type { Platform, Registry } from './types';
 import { deniedReason, hostOf } from './registry';
 
@@ -61,7 +62,7 @@ export function validateStyleMin(style: StyleLike, registry: Registry, opts: Val
       if (host && !reason && !isRegistered(host, known)) {
         const waiver = registry.waivers.find((w) => (host === w.host || host.endsWith(`.${w.host}`)) && w.app === opts.app);
         if (!waiver) v.push({ rule: 'unregistered-host', where: `sources.${id}`, detail: `${host} is not in the provider registry and has no waiver for app ${opts.app ?? '(unspecified)'}` });
-        else if (waiver.expires < today) v.push({ rule: 'expired-waiver', where: `sources.${id}`, detail: `${host} waiver for ${waiver.app} expired ${waiver.expires} (${waiver.issue})` });
+        else if (waiverState(waiver, today) === 'ended') v.push({ rule: 'expired-waiver', where: `sources.${id}`, detail: `${host} waiver for ${waiver.app} expired ${waiver.expires} (${waiver.issue})` });
       }
       const gibsLevel = Number(/GoogleMapsCompatible_Level(\d+)/.exec(u)?.[1] ?? 8);
       if (host === GIBS_HOST && (s.maxzoom ?? 0) > gibsLevel) v.push({ rule: 'gibs-maxzoom', where: `sources.${id}`, detail: `this GIBS layer ends at z${gibsLevel}; maxzoom ${s.maxzoom} overzooms and reads as data` });
