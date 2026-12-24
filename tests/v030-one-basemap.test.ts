@@ -34,7 +34,7 @@ const drawn = (states: LayerState[], id: string, zoom: number) => {
 };
 const photos = ['std-overview', 'std-satellite', 'std-satellite-near', 'std-korea-satellite'];
 const CHOICES: BasemapChoice[] = (['dark', 'satellite', 'auto', 'night'] as const).flatMap((view) =>
-  [{ view }, { view, korea: true }, { view, tone: 'full' as const }, { view, photoStopped: true }, { view, korea: true, photoStopped: true }, { view, recent: { layerMinzoom: 11, layerMaxzoom: 14 } }, { view, recent: { layerMinzoom: 0, layerMaxzoom: 11 } }]);
+  [{ view }, { view, korea: true }, { view, tone: 'full' as const }, { view, autoFade: [10.6, 11.2] as const }, { view, photoStopped: true }, { view, korea: true, photoStopped: true }, { view, recent: { layerMinzoom: 11, layerMaxzoom: 14 } }, { view, recent: { layerMinzoom: 0, layerMaxzoom: 11 } }]);
 
 describe('the three views', () => {
   test('auto is the dark map from afar and the photo near a facility, and asks for no photo tile from afar', () => {
@@ -61,6 +61,37 @@ describe('the three views', () => {
   test('dark draws no imagery at all', () => {
     const s = createBasemap(base, both).states({ view: 'dark' });
     for (const id of [...photos, 'std-night']) expect(find(s, id)?.visibility).toBe('none');
+  });
+});
+
+describe('when the automatic view turns to photos', () => {
+  const FADES = [undefined, [10.6, 11.2], [10, 11], [9, 10], [10.8, 13]] as const;
+  const opacity = (s: LayerState[], id: string, zoom: number): number => {
+    const layer = find(s, id)!; if (zoom < layer.minzoom) return 0;
+    const stops = (layer.paint['raster-opacity'] as unknown[]).slice(3) as number[];
+    for (let i = 0; i < stops.length; i += 2) if (zoom < stops[i]!) return i === 0 ? stops[1]! : stops[i - 1]! + ((stops[i + 1]! - stops[i - 1]!) * (zoom - stops[i - 2]!)) / (stops[i]! - stops[i - 2]!);
+    return stops.at(-1)!;
+  };
+  test.each(FADES)('at %o: whole at its end, without a jump, and the near photo never ahead of the far one', (autoFade) => {
+    const [from, to] = autoFade ?? [11.5, 12.5]; const s = createBasemap(base, both).states({ view: 'auto', ...(autoFade && { autoFade }) });
+    let before = 0;
+    for (let z = from - 1; z < 14; z += 0.02) {
+      const [far, near] = [opacity(s, 'std-satellite', z), opacity(s, 'std-satellite-near', z)]; const seen = 1 - (1 - far) * (1 - near);
+      expect(near).toBeLessThanOrEqual(far + 1e-9); expect(Math.abs(seen - before)).toBeLessThan(0.1); before = seen;
+      if (z < from) expect(seen).toBe(0); if (z >= to) expect(far).toBeCloseTo(1, 9);
+    }
+  });
+  test('roads, shade, names and fills follow the same zoom', () => {
+    const basemap = createBasemap(base, both); const choice = { view: 'auto', autoFade: [10.6, 11.2] } as const; const s = basemap.states(choice);
+    expect(basemap.photoZooms(choice)).toEqual([[10.6, 24]]);
+    expect(find(s, 'highway')?.paint).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 10.6, 0.35] });
+    expect(basemap.overPhoto(choice, { map: 'a', photo: 'b' })).toEqual(['step', ['zoom'], 'a', 10.6, 'b']);
+    for (const id of ['aeroway-area', 'std-hillshade', 'std-relief-water-water']) expect([drawn(s, id, 10.5), drawn(s, id, 10.6)], id).toEqual([true, false]);
+  });
+  test('an app that gives none keeps what it had, and one that gives a wrong pair is told', () => {
+    const basemap = createBasemap(base, both);
+    expect(find(basemap.states({ view: 'auto' }), 'std-satellite-near')?.paint['raster-opacity']).toEqual(['interpolate', ['linear'], ['zoom'], 11.5, 0, 12.5, 1]);
+    expect(() => basemap.states({ view: 'auto', autoFade: [12, 12] })).toThrow(/autoFade/);
   });
 });
 

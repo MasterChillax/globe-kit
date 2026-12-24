@@ -72,7 +72,7 @@ droppedNotes(stack);                                 // ['위성 사진: 키 없
 |---|---|
 | `dark` | 벡터 지도, 지형 음영, z14부터 3D 건물 |
 | `satellite` | Esri 사진(키 없으면 z9까지 Blue Marble) |
-| `auto` | 멀리서는 `dark`, z11.5–12.5에서 사진으로. 멀리서는 사진 타일을 요청하지 않는다 |
+| `auto` | 멀리서는 `dark`, z11.5–12.5에서 사진으로. 앱이 다르게 하려면 `autoFade: [10.6, 11.2]`처럼 고른다(v0.5.1). 길, 음영, 이름 색이 모두 이 값을 따른다. 멀리서는 사진 타일을 요청하지 않는다 |
 | `night` | z10까지 Black Marble, 그다음은 벡터 지도 |
 
 - **키를 먼저 묻는다**: `askPhotoKey(key)`가 `accepted`일 때 사진을 쓴다. `refused`면 `photoStopped: true`로 열고 `PHOTO_REFUSED_NOTE`를 보인다. 타일 창구(`ibasemaps-api`)는 키처럼 생긴 글자면 틀리거나 만료된 것에도 사진을 준다. 만료와 허용 주소는 그 앞의 스타일 창구(`basemapstyles-api`)가 가린다(2026-12-24 실측). 타일이 온다고 키가 정상인 것이 아니다. 타일 주소 자체는 Esri 문서가 스타일의 바탕 서비스로 적은 것이다(https://developers.arcgis.com/rest/basemap-styles/service-data/).
