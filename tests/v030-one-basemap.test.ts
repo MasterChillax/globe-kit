@@ -95,7 +95,7 @@ describe('what the vector map gives up', () => {
       const s = basemap.states(choice);
       for (let z = 0; z < 22; z += 0.25) {
         const isPhoto = basemap.photoZooms(choice).some(([from, to]) => z >= from && z < to);
-        for (const [id, minzoom] of [['building', 12], ['aeroway-area', 4], ['std-buildings-3d', 14], ['std-hillshade', 0]] as const) {
+        for (const [id, minzoom] of [['building', 12], ['aeroway-area', 4], ['std-buildings-3d', 14], ['std-hillshade', 0], ['std-relief-water-water', 0]] as const) {
           if (isPhoto) expect(drawn(s, id, z), `${id} at z${z}`).toBe(false);
           // Past a daily picture in the middle of the zooms a layer does not come back: it holds one range.
           else if (!choice.recent) expect(drawn(s, id, z), `${id} at z${z}`).toBe(z >= minzoom);
@@ -134,6 +134,20 @@ describe('what the vector map gives up', () => {
     const ids = createBasemap(base, both).style({ view: 'dark' }).layers.map((l) => l.id);
     expect(ids.indexOf('std-buildings-3d')).toBe(ids.indexOf('highway') + 1);
     expect(ids.indexOf('std-night')).toBe(ids.indexOf('water_name') - 1);
+  });
+});
+
+describe('terrain shade on the sea', () => {
+  test('the map\'s own water lies right over the shade, in the app\'s colour and with its filter, under every photo', () => {
+    const water = { ...base.layers[1]!, filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: { 'fill-color': '#0b1220' } };
+    const { layers } = createBasemap({ ...base, layers: base.layers.map((l) => (l.id === 'water' ? water : l)) }, both).style({ view: 'dark' });
+    const at = layers.findIndex((l) => l.id === 'std-hillshade');
+    expect(layers[at + 1]).toMatchObject({ ...water, id: 'std-relief-water-water' });
+    expect(layers[at + 2]!.id).toBe('std-overview');
+  });
+  test('without the shade the water is drawn once', () => {
+    const ids = createBasemap(base, both, { relief: false }).style({ view: 'dark' }).layers.map((l) => l.id);
+    expect(ids.filter((id) => id.includes('relief') || id === 'std-hillshade')).toEqual([]);
   });
 });
 
