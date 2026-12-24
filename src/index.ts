@@ -23,6 +23,6 @@ export type { PhotoTone } from './tone';
 export { BLINDNESSES, COLOUR_LIMITS, closeColours, colourDistance, contrast } from './colour-check';
 export type { Blindness, CloseColours } from './colour-check';
 export * from './look';
-export { MARK_PIXEL_RATIO, groupImage, markImage } from './mark-image';
-export { pulseReach, pulseSpots, pulseValues, startPulse } from './pulse';
+export { MARK_PIXEL_RATIO, alertImage, groupImage, markImage } from './mark-image';
+export { MOST_WAVES, PULSE_MS, pulseReach, pulseSpots, pulseValues, startPulse } from './pulse';
 export type { Pulse, PulseMap, PulseSpot } from './pulse';

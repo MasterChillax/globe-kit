@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  closeColours, colourDistance, contrast, groupRadius, KINDS, KIND_IDS, legendRows, linePaint, LINE_EDGE, MAIN_COLOR, markImageId, markPaint, markSvg, POWER_FUEL, pulseReach, pulseSpots, pulseValues, SEA_MARKS, STAGE_IDS, SUPPLIER_COLORS, VOLTAGE, type Kind,
+  ALERT, alertRow, MOST_WAVES, closeColours, colourDistance, contrast, groupRadius, KINDS, KIND_IDS, legendRows, linePaint, LINE_EDGE, MAIN_COLOR, markImageId, markPaint, markSvg, POWER_FUEL, pulseReach, pulseSpots, pulseValues, SEA_MARKS, STAGE_IDS, SUPPLIER_COLORS, VOLTAGE, type Kind,
 } from '../src/index';
 
 const LAND = '#1a2438';
@@ -34,6 +34,12 @@ describe('the table', () => {
   });
   test('every kind stands out on the dark land and water', () => {
     for (const id of KIND_IDS) for (const ground of [LAND, WATER]) expect(contrast(KINDS[id].color, ground), `${id} on ${ground}`).toBeGreaterThan(3.8);
+  });
+  test('an alert is not taken for industry, a cable or an oil pipe, and says so in the legend', () => {
+    expect(closeColours({ alert: ALERT.color, cable: KINDS.cable.color })).toEqual([]);
+    // Industry is a square without the exclamation mark; by colour alone the two reds lie closer than two lines may.
+    expect(closeColours({ alert: ALERT.color, industry: KINDS.industry.color }, { normal: 9, blind: 6 })).toEqual([]);
+    expect(alertRow()).toMatchObject({ label: '끊김·경보' });
   });
   test('green is the main colour alone', () => {
     for (const id of KIND_IDS.filter((k) => k !== 'own')) {
@@ -94,10 +100,23 @@ describe('waves', () => {
     expect(pulseSpots([at(179.99, 0), at(-179.99, 0)], 3)).toHaveLength(1);
   });
   test('run less far where there are many, or the map is narrow', () => {
-    expect([pulseReach(3, 1200), pulseReach(20, 1200), pulseReach(300, 1200), pulseReach(3, 390)]).toEqual([40, 30, 20, 20]);
+    expect([pulseReach(3, 1200), pulseReach(20, 1200), pulseReach(3, 390)]).toEqual([40, 30, 20]);
   });
-  test('bring place, colour, beat and start to the shader, eight numbers each', () => {
-    const values = pulseValues(pulseSpots([at(0, 0, { color: '#ff0000' })], 3), false);
+  test('never cover the map: a whole globe of places sends a few, and close up each its own', () => {
+    const globe = Array.from({ length: 600 }, (_, i) => at(((i * 137.5) % 360) - 180, (Math.asin(1 - (2 * (i + 0.5)) / 600) * 180) / Math.PI));
+    const sent = pulseSpots(globe, 1.6).length;
+    expect(sent).toBeLessThanOrEqual(MOST_WAVES);
+    expect(sent).toBeGreaterThan(MOST_WAVES / 3);
+    expect(pulseSpots(globe.slice(0, 30), 9)).toHaveLength(30);
+  });
+  test('never flash together: the places start all through the beat', () => {
+    const values = pulseValues(pulseSpots(Array.from({ length: 24 }, (_, i) => at(120 + (i % 6) * 2, 30 + Math.floor(i / 6) * 2)), 6));
+    const times = Array.from({ length: 24 }, (_, i) => values[i * 7 + 5]!);
+    for (const quarter of [0, 1, 2, 3]) expect(times.filter((t) => Math.floor(t * 4) === quarter).length, `quarter ${quarter}`).toBeLessThan(13);
+    expect(new Set(times.map((t) => t.toFixed(3))).size).toBeGreaterThan(20);
+  });
+  test('bring place, colour, beat and start to the shader, seven numbers each', () => {
+    const values = pulseValues(pulseSpots([at(0, 0, { color: '#ff0000' })], 3));
     expect([...values]).toEqual([0.5, 0.5, 1, 0, 0, 0, 5]);
   });
 });

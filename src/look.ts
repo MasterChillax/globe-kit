@@ -68,6 +68,15 @@ export function markSvg(kind: Kind, stage: Stage = 'running', tint?: string): st
   return `<path d="${path}" fill="none" stroke="${MARK_EDGE}" stroke-width="${width + 2}" stroke-linejoin="round"/><path d="${path}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"/>${hasCore ? `<circle cx="10" cy="10" r="${MARK_CORE}" fill="${stroke}"/>` : ''}`;
 }
 
+/**
+ * Something is broken or in danger. The red of STATUS_COLORS.bad is nearly the cable's for some colour blind readers, so on a
+ * map an alert is redder and carries an exclamation mark. Use it for nothing else, and name it in the legend (alertRow).
+ */
+export const ALERT = { label: '끊김·경보', color: '#ff0033', ink: '#ffffff', edge: MARK_EDGE } as const;
+/** The bar and the dot of the exclamation mark, in the box of 20. */
+const ALERT_INK = 'M10 5.6V10.6M10 13.6V13.7';
+export const alertSvg = (): string => `<path d="${CIRCLE}" fill="${ALERT.color}" stroke="${ALERT.edge}" stroke-width="2" transform="translate(10 10) scale(1.2) translate(-10 -10)"/><path d="${ALERT_INK}" fill="none" stroke="${ALERT.ink}" stroke-width="2.2" stroke-linecap="round"/>`;
+
 /** What the reader has picked: a ring round the mark, white because every colour already means a kind. */
 export const PICKED_RING = { color: '#ffffff', edge: MARK_EDGE, width: 2, radius: 13 } as const;
 
@@ -119,6 +128,8 @@ export function legendRows(shown: Iterable<Kind>): LegendRow[] {
   const wanted = new Set(shown);
   return KIND_IDS.filter((id) => wanted.has(id)).map((id) => ({ id, label: KINDS[id].label, svg: markSvg(id) }));
 }
+/** Put it into the legend whenever an alert can be on the map. */
+export const alertRow = (): LegendRow => ({ id: 'alert', label: ALERT.label, svg: alertSvg() });
 export function stageRows(kind: Kind): LegendRow[] {
   return STAGE_IDS.map((id) => ({ id, label: STAGES[id], svg: markSvg(kind, id) }));
 }
