@@ -52,7 +52,12 @@ export interface Provider {
 }
 
 export interface Denied { host: string; reason: string }
-export interface Waiver { host: string; app: string; reason: string; issue: string; expires: string }
+interface WaiverOf { host: string; app: string; reason: string; issue: string }
+/** Use for a time, until the licence or the source is settled. */
+export interface TimedWaiver extends WaiverOf { expires: string; decision?: undefined }
+/** Use without an end because the owner decided so. `record` is the name of the entry in the owner's decision ledger. */
+export interface DecidedWaiver extends WaiverOf { decision: { date: string; record: string }; expires?: undefined }
+export type Waiver = TimedWaiver | DecidedWaiver;
 
 export interface Registry {
   version: number;

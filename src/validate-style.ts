@@ -5,7 +5,7 @@ import { deniedReason, hostOf } from './registry';
 /** The subset of a MapLibre style this lint reads. Extra keys are ignored. */
 export interface StyleLike {
   version?: number;
-  sources: Record<string, { type: string; tiles?: string[]; url?: string; tileSize?: number; maxzoom?: number; attribution?: string }>;
+  sources: Record<string, { type: string; tiles?: string[]; url?: string; data?: unknown; tileSize?: number; maxzoom?: number; attribution?: string }>;
   layers: { id: string; type: string; source?: string }[];
   sky?: Record<string, unknown>;
   projection?: unknown;
@@ -53,7 +53,8 @@ export function validateStyleMin(style: StyleLike, registry: Registry, opts: Val
   for (const k of Object.keys(style.sky ?? {})) if (MAPBOX_SKY.test(k)) v.push({ rule: 'mapbox-sky-prop', where: 'sky', detail: `${k} is Mapbox-only; MapLibre 5.x globe sky is atmosphere-blend` });
 
   for (const [id, s] of Object.entries(style.sources)) {
-    const urls = [...(s.tiles ?? []), ...(s.url ? [s.url] : [])];
+    // A GeoJSON source names its server in `data`; a file of the app's own has no host and passes.
+    const urls = [...(s.tiles ?? []), ...(s.url ? [s.url] : []), ...(typeof s.data === 'string' ? [s.data] : [])];
     for (const u of urls) {
       const reason = deniedReason(registry, u);
       if (reason) v.push({ rule: 'denied-host', where: `sources.${id}`, detail: `${hostOf(u)} — ${reason}` });

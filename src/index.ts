@@ -1,4 +1,4 @@
-export type { Usage, Exposure, Platform, Provider, Registry, License, Denied, Waiver } from './types';
+export type { Usage, Exposure, Platform, Provider, Registry, License, Denied, Waiver, TimedWaiver, DecidedWaiver } from './types';
 // Client-safe: nothing below may reach a node built-in (tests/client-safe.test.ts, scripts/browser-check.ts).
 // Disk access lives in './node' (`@masterchillax/globe-kit/node`).
 export { loadRegistry, assertRegistry, deniedReason, hostOf } from './registry';
@@ -8,7 +8,7 @@ export { firstSymbolLayerId, insertUnderLabels, fillsAboveAnchor } from './ancho
 export type { StyleLayerLike } from './anchors';
 export { resolveBasemapStyleUrl } from './style-url';
 export { validateStyleMin } from './validate-style';
-export { WAIVER_NOTICE_DAYS, waiverNotices, waiverState } from './waivers';
+export { WAIVER_NOTICE_DAYS, waiverNotices, waiverState, withWaivers } from './waivers';
 export type { WaiverState } from './waivers';
 export type { StyleLike, Violation, Rule, ValidateOptions } from './validate-style';
 export { buildNotices } from './licenses';
