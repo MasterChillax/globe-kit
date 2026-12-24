@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { fitPlaces, freeCamera, freePadding, wholeGlobe, type CameraMap } from '../src/index';
+import { coveredBy, fitPlaces, freeCamera, freePadding, wholeGlobe, type CameraMap } from '../src/index';
 
 const SIZES = [[1280, 720], [1600, 900], [1920, 1080], [2560, 1300]] as const;
 /** Where the globe's rim lies on the screen, worked out from the camera alone, point by point. */
@@ -36,6 +36,38 @@ describe('the globe in the free part', () => {
   test('panels that cover nearly everything leave the camera something to look at', () => {
     const { left, right } = freePadding({ width: 600, height: 800 }, { left: 400, right: 400 });
     expect(600 - left - right).toBeCloseTo(180, 5);
+  });
+});
+
+describe('what panels cover', () => {
+  const box = (left: number, top: number, width: number, height: number) => ({ left, top, right: left + width, bottom: top + height });
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  test('a list and a card on a wide map take its sides, wherever the map lies in the page', () => {
+    expect(coveredBy(box(0, 0, 1600, 900), [box(0, 0, 320, 900), box(1240, 0, 360, 900)])).toEqual({ ...none, left: 320, right: 360 });
+    expect(coveredBy(box(100, 50, 1600, 900), [box(100, 50, 320, 700)])).toEqual({ ...none, left: 320 });
+  });
+  test('a sheet across a phone takes the bottom', () => {
+    expect(coveredBy(box(0, 0, 390, 760), [box(0, 460, 390, 300)])).toEqual({ ...none, bottom: 300 });
+  });
+  test('a list that reaches nearly to the bottom of a narrow map takes its side, not its whole height', () => {
+    const covered = coveredBy(box(0, 0, 620, 700), [box(8, 8, 300, 660)]);
+    expect(covered).toEqual({ ...none, left: 308 });
+  });
+  test.each([
+    ['open on a wide map', 1400, 540, 300, 520, 'left'], ['folded on a wide map', 1400, 540, 180, 45, 'left'],
+    ['open on a narrow map', 620, 475, 300, 462, 'left'], ['folded on a phone', 366, 470, 180, 45, 'top'],
+  ] as const)('a list %s: the globe gets the bigger circle', (_, width, height, w, h, side) => {
+    expect(coveredBy(box(0, 0, width, height), [box(0, 0, w, h)])).toEqual({ ...none, [side]: side === 'left' ? w : h });
+  });
+  test('one that would leave next to nothing on any side is let lie over the globe', () => {
+    expect(coveredBy(box(0, 0, 400, 500), [box(10, 10, 370, 470)])).toEqual(none);
+    expect(coveredBy(box(0, 0, 500, 900), [box(0, 0, 301, 750)])).toEqual(none);
+    expect(coveredBy(box(0, 0, 500, 900), [box(0, 0, 300, 750)])).toEqual({ ...none, left: 300 });
+  });
+  test('a small button in a corner costs little, and a panel beside the map nothing', () => {
+    const { left, right, top, bottom } = coveredBy(box(0, 0, 1600, 900), [box(1550, 10, 40, 40)]);
+    expect(left + right + top + bottom).toBeLessThanOrEqual(50);
+    expect(coveredBy(box(0, 0, 800, 600), [box(820, 0, 300, 600)])).toEqual(none);
   });
 });
 

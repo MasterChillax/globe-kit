@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  ALERT, alertRow, MOST_WAVES, closeColours, colourDistance, contrast, groupRadius, KINDS, KIND_IDS, legendRows, linePaint, LINE_EDGE, MAIN_COLOR, markImageId, markPaint, markSvg, POWER_FUEL, pulseReach, pulseSpots, pulseValues, SEA_MARKS, STAGE_IDS, SUPPLIER_COLORS, VOLTAGE, type Kind,
+  ALERT, alertRow, MOST_WAVES, closeColours, colourDistance, contrast, groupRadius, KINDS, KIND_IDS, legendRows, linePaint, LINE_EDGE, MAIN_COLOR, markImageId, markPaint, markSvg, POWER_FUEL, pulseReach, pulseSpots, pulseValues, SEA_MARKS, STAGE_IDS, startPulse, SUPPLIER_COLORS, VOLTAGE, type Kind, type PulseMap,
 } from '../src/index';
 
 const LAND = '#1a2438';
@@ -98,6 +98,15 @@ describe('waves', () => {
     expect(pulseSpots([at(10, 50), at(10.01, 50, { color: '#f7768e' })], 3)).toHaveLength(2);
     expect(pulseSpots([at(10, 50), at(10.01, 50)], 16)).toHaveLength(2);
     expect(pulseSpots([at(179.99, 0), at(-179.99, 0)], 3)).toHaveLength(1);
+  });
+  test('lie under the layer they are given, and on top where that is not on the map', () => {
+    const added = (under?: string) => {
+      const calls: (string | undefined)[] = [];
+      const map = { addLayer: (_: unknown, before?: string) => { calls.push(before); }, getLayer: (id: string) => (id === 'discs' ? {} : undefined) } as unknown as PulseMap;
+      startPulse(map, true, under === undefined ? {} : { under });
+      return calls;
+    };
+    expect([added('discs'), added('gone'), added()]).toEqual([['discs'], [undefined], [undefined]]);
   });
   test('run less far where there are many, or the map is narrow', () => {
     expect([pulseReach(3, 1200), pulseReach(20, 1200), pulseReach(3, 390)]).toEqual([40, 30, 20]);

@@ -13,7 +13,7 @@ export interface PulseSpot {
 }
 /** The part of a MapLibre map the waves need. */
 export interface PulseMap extends GlMap {
-  addLayer(layer: InstancedLayer): unknown;
+  addLayer(layer: InstancedLayer, before?: string): unknown;
   removeLayer(id: string): unknown;
   getLayer(id: string): unknown;
   getStyle(): unknown;
@@ -138,8 +138,12 @@ export interface Pulse {
 }
 let made = 0;
 
-/** With `isStill`, for a reader who asked for less motion, a thick ring stands round each place and nothing is drawn anew. */
-export function startPulse(map: PulseMap, isStill: boolean): Pulse {
+/**
+ * With `isStill`, for a reader who asked for less motion, a thick ring stands round each place and nothing is drawn anew.
+ * `under` is the layer the waves lie under, such as the discs with numbers: a wave of one place must not run over the number
+ * of the next. Add that layer first; without it on the map the waves lie on top.
+ */
+export function startPulse(map: PulseMap, isStill: boolean, { under }: { under?: string } = {}): Pulse {
   const id = `std-pulse-${++made}`;
   const start = performance.now();
   const isSlow = paceWatch();
@@ -182,7 +186,7 @@ export function startPulse(map: PulseMap, isStill: boolean): Pulse {
     frame = requestAnimationFrame(step);
     if (now - drawnAt >= FRAME_MS && (!still || strength(now) < 1) && isInView()) map.triggerRepaint();
   };
-  map.addLayer(layer);
+  map.addLayer(layer, under !== undefined && map.getLayer(under) ? under : undefined);
   if (!isStill) frame = requestAnimationFrame(step);
   return {
     show(spots) {
