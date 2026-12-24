@@ -93,6 +93,18 @@ droppedNotes(stack);                                 // ['위성 사진: 키 없
 공급자 7에 날마다 영상 3(`gibs-viirs-daily`·`gibs-hls-s30`·`gibs-hls-l30`): `openfreemap-dark`(벡터 기본) · `gibs-bluemarble`(z≤8 오버뷰) · `gibs-black-marble`(야간) · `arcgis-world-imagery`(키) · `vworld-satellite`/`vworld-hybrid`(한국, 키+동의) · `terrarium-dem`(웹 지형). 각 항목은 라이선스 원문 URL·검증일·usage/exposure/platforms·캐시 가능 여부·키 이름을 갖는다.
 `denied[]` 는 금지 호스트, `waivers[]` 는 앱별 한시 예외(만료일·이슈 필수 — RainViewer·TeleGeography 는 KINX 한정 2026-11-15 까지).
 
+끝나는 날은 앱의 CI가 본다(v0.3.3). 30일 전부터 경고하고, 지난 다음 날부터 실패한다. 앱의 시험에 이것을 넣는다:
+
+```ts
+test('지도 자료의 한시 허용이 끝나지 않았다', () => {
+  const { ended, ending } = waiverNotices(loadRegistry(), '<앱 이름>', new Date().toISOString().slice(0, 10));
+  for (const line of ending) console.warn(line);
+  expect(ended).toEqual([]);
+});
+```
+
+kinx에는 아직 켜지 않는다. 두 허용이 2026-11-15에 이미 끝나서 켜면 모든 배포가 막힌다. 소유자의 답을 기다린다(kinx-monitor-dashboard#66). 기한은 소유자의 결정이 있을 때만 바꾼다.
+
 키 값은 이 저장소 어디에도 없다. 앱이 `keys()` 로 넘긴다. 공개 저장소(MIT)라 CI 토큰이 필요 없다.
 
 ## 개발
