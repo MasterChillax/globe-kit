@@ -22,7 +22,7 @@ export interface BasemapChoice {
 
 export const BASEMAP_IDS = {
   overview: 'std-overview', satellite: 'std-satellite', satelliteNear: 'std-satellite-near', korea: 'std-korea-satellite',
-  night: 'std-night', relief: 'std-hillshade', buildings: 'std-buildings-3d',
+  night: 'std-night', relief: 'std-hillshade', reliefWater: 'std-relief-water', buildings: 'std-buildings-3d',
 } as const;
 
 /**
@@ -124,6 +124,14 @@ const RELIEF_PAINT = {
   'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': '#59626d', 'hillshade-accent-color': '#15181c',
 };
 
+/**
+ * The elevation tiles hold the sea floor too, and shaded it reads as land. The map's own water is drawn once more over the
+ * shade, so the shade ends exactly at the drawn shore. Cutting by height would flatten the land that lies below the sea.
+ */
+function waterOverRelief(layers: readonly StyleLayer[]): StyleLayer[] {
+  return layers.filter((l) => l.type === 'fill' && l['source-layer'] === 'water').map((l) => ({ ...l, id: `${BASEMAP_IDS.reliefWater}-${l.id}` }));
+}
+
 /** `base` is the fetched vector style, already in the app's own colours and names. */
 export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: { relief?: boolean; buildings?: boolean } = {}): Basemap {
   const raster = (id: string): RasterLayerSpec | undefined => stack.layers.find((l) => l.id === id);
@@ -140,11 +148,16 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
   };
   const sourceOf = (layer: RasterLayerSpec): RasterSourceSpec => stack.sources[layer.source]!;
 
+  const anchor = firstSymbolLayerId(base.layers);
+  const at = anchor === null ? base.layers.length : base.layers.findIndex((l) => l.id === anchor);
+  const above = base.layers.slice(at);
+
+  const relief: StyleLayer[] = [];
   const dem = stack.terrain ? stack.sources[stack.terrain.source] : undefined;
   if (extras.relief !== false && stack.terrain && dem) {
     const source = `${stack.terrain.source}-shade`;
     sources[source] = dem;
-    imagery.push({ id: BASEMAP_IDS.relief, type: 'hillshade', source, paint: RELIEF_PAINT });
+    relief.push({ id: BASEMAP_IDS.relief, type: 'hillshade', source, paint: RELIEF_PAINT }, ...waterOverRelief(base.layers.slice(0, at)));
   }
   if (overview) add(overview, sourceOf(overview));
   if (esri) {
@@ -154,15 +167,12 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
   if (korea) add(korea, sourceOf(korea));
   if (night) add(night, sourceOf(night));
 
-  const anchor = firstSymbolLayerId(base.layers);
-  const at = anchor === null ? base.layers.length : base.layers.findIndex((l) => l.id === anchor);
-  const above = base.layers.slice(at);
   const buildings = extras.buildings === false ? null : buildingLayer(base.layers);
   // Above the last road, or the road would show through the walls; under the names that follow.
   const afterRoads = above.reduce((found, l, i) => (isRoadLine(l) ? i + 1 : found), 0);
   const nameAfterRoads = above.findIndex((l, i) => i >= afterRoads && l.type === 'symbol');
   const standAt = nameAfterRoads < 0 ? above.length : nameAfterRoads;
-  const layers = [...base.layers.slice(0, at), ...imagery, ...above.slice(0, standAt), ...(buildings ? [buildings] : []), ...above.slice(standAt)];
+  const layers = [...base.layers.slice(0, at), ...relief, ...imagery, ...above.slice(0, standAt), ...(buildings ? [buildings] : []), ...above.slice(standAt)];
 
   const answers = (choice: BasemapChoice): boolean => Boolean(esri) && !choice.photoStopped;
   const koreaFrom = (choice: BasemapChoice): number => (answers(choice) ? KOREA_FROM.overEsri : KOREA_FROM.alone);
@@ -226,7 +236,7 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
         put(layer.id, (layer.layout?.visibility ?? 'visible') !== 'none', rangeOf(layer), { 'line-opacity': opacity });
       }
     }
-    for (const layer of layers) if (layer.id === BASEMAP_IDS.relief) putOutsidePhotos(layer);
+    relief.forEach(putOutsidePhotos);
     // A photo already shows every building, leaning; boxes over it read doubled (owner, master-jarvis #793).
     if (buildings) putOutsidePhotos(buildings);
     return out;
