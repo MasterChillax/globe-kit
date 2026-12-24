@@ -1,0 +1,50 @@
+import { GROUP_DISC, KINDS, MARK_BOX, MARK_CORE, MARK_EDGE, groupRadius, markPaint, type Kind, type Stage } from './look';
+
+/** Pictures for map.addImage(id, image, { pixelRatio: MARK_PIXEL_RATIO }), the same as markSvg() draws. For the browser. */
+export const MARK_PIXEL_RATIO = 2;
+
+function drawn(size: number, draw: (pen: OffscreenCanvasRenderingContext2D) => void): ImageData {
+  const side = Math.ceil(size * MARK_PIXEL_RATIO);
+  const pen = new OffscreenCanvas(side, side).getContext('2d');
+  if (!pen) throw new Error('globe-kit: this browser cannot draw a mark');
+  pen.scale(MARK_PIXEL_RATIO, MARK_PIXEL_RATIO);
+  draw(pen);
+  return pen.getImageData(0, 0, side, side);
+}
+
+export function markImage(kind: Kind, stage: Stage = 'running', tint?: string): ImageData {
+  if (KINDS[kind].on === 'line') throw new Error(`globe-kit: ${kind} is a line, not a mark`);
+  const { fill, stroke, width, hasCore } = markPaint(kind, stage, tint);
+  return drawn(MARK_BOX, (pen) => {
+    const shape = new Path2D(KINDS[kind].path);
+    pen.lineJoin = 'round';
+    pen.lineWidth = width + 2;
+    pen.strokeStyle = MARK_EDGE;
+    pen.stroke(shape);
+    pen.lineWidth = width;
+    pen.fillStyle = fill;
+    pen.strokeStyle = stroke;
+    pen.fill(shape);
+    pen.stroke(shape);
+    if (!hasCore) return;
+    pen.fillStyle = stroke;
+    pen.beginPath();
+    pen.arc(MARK_BOX / 2, MARK_BOX / 2, MARK_CORE, 0, 2 * Math.PI);
+    pen.fill();
+  });
+}
+
+/** The disc of several places. Its number is text of the map's own, GROUP_DISC.text at GROUP_DISC.textSize. */
+export function groupImage(count: number, color: string = GROUP_DISC.color): ImageData {
+  const radius = groupRadius(count);
+  const middle = Math.ceil(radius + GROUP_DISC.edgeWidth);
+  return drawn(2 * middle, (pen) => {
+    pen.beginPath();
+    pen.arc(middle, middle, radius, 0, 2 * Math.PI);
+    pen.fillStyle = color;
+    pen.fill();
+    pen.lineWidth = GROUP_DISC.edgeWidth;
+    pen.strokeStyle = GROUP_DISC.edge;
+    pen.stroke();
+  });
+}
