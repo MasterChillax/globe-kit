@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { loadRegistry, validateStyleMin, waiverNotices, waiverState, type Waiver } from '../src/index';
+import { loadRegistry, sourceNotices, validateStyleMin, waiverNotices, waiverState, withWaivers, type DecidedWaiver, type TimedWaiver } from '../src/index';
 
-const waiver: Waiver = { host: 'tiles.example.test', app: 'app-a', reason: 'licence pending', issue: 'app-a#1', expires: '2026-11-15' };
+const waiver: TimedWaiver = { host: 'tiles.example.test', app: 'app-a', reason: 'licence pending', issue: 'app-a#1', expires: '2026-11-15' };
 const registry = { ...loadRegistry(), waivers: [waiver, { ...waiver, app: 'app-b', host: 'other.example.test', issue: 'app-b#2', expires: '2027-06-01' }] };
 
 describe('the end of a waiver', () => {
@@ -11,9 +11,9 @@ describe('the end of a waiver', () => {
     expect(waiverState(waiver, today)).toBe(state);
   });
 
-  test('the style lint ends it on the same day', () => {
+  test('the notice on a style\'s sources ends it on the same day', () => {
     const style = { version: 8 as const, sources: { x: { type: 'raster', tiles: ['https://tiles.example.test/{z}/{x}/{y}.png'], tileSize: 256, attribution: 'x' } }, layers: [{ id: 'x', type: 'raster', source: 'x' }] };
-    const rules = (today: string) => validateStyleMin(style, registry, { platform: 'web', app: 'app-a', today }).map((v) => v.rule);
+    const rules = (today: string) => sourceNotices(style, registry, { app: 'app-a', today }).map((v) => v.rule);
     expect(rules('2026-11-15')).not.toContain('expired-waiver');
     expect(rules('2026-11-16')).toContain('expired-waiver');
   });
@@ -31,10 +31,39 @@ describe('the end of a waiver', () => {
     expect(() => waiverState({ ...waiver, expires }, '2026-12-24')).toThrow(/YYYY-MM-DD/);
   });
 
-  test('every waiver in the registry has a real end and an issue', () => {
-    for (const w of loadRegistry().waivers) {
-      expect(() => waiverState(w, '2026-01-01')).not.toThrow();
-      expect(w.issue).toMatch(/#\d+$/);
+  describe('a waiver by the owner\'s decision', () => {
+    const decided: DecidedWaiver = { host: 'tiles.example.test', app: 'app-a', reason: 'no licence', issue: 'app-a#1', decision: { date: '2026-12-24', record: 'app-a/tiles' } };
+    const joined = withWaivers(registry, [decided]);
+    const cables = (app: string, today = '2030-01-01') => sourceNotices({ sources: { x: { type: 'raster', tiles: ['https://tiles.example.test/{z}/{x}/{y}.png'], tileSize: 256, attribution: 'x' } } }, joined, { app, today }).map((v) => v.rule);
+
+    test('replaces the ended one, has no end, and leaves the other apps\' waivers alone', () => {
+      expect(joined.waivers).toHaveLength(2);
+      expect(waiverNotices(joined, 'app-a', '2030-01-01')).toEqual({ ended: [], ending: [] });
+      expect(cables('app-a')).toEqual([]);
+      expect(waiverNotices(joined, 'app-b', '2030-01-01').ended).toHaveLength(1);
+    });
+    test('is for that app only: a new app with the same source is told', () => {
+      expect(cables('app-new')).toContain('unregistered-host');
+    });
+    test('needs a date and a ledger entry', () => {
+      expect(() => waiverState({ ...decided, decision: { date: 'today', record: 'app-a/tiles' } }, '2026-12-24')).toThrow(/YYYY-MM-DD/);
+      expect(() => waiverState({ ...decided, decision: { date: '2026-12-24', record: ' ' } }, '2026-12-24')).toThrow(/ledger/);
+    });
+  });
+
+  test('an app that loads the submarine cable data without a waiver of its own is told, not stopped', () => {
+    const style = { version: 8 as const, sources: { c: { type: 'geojson', data: 'https://www.submarinecablemap.com/api/v3/cable/cable-geo.json', attribution: 'x' } }, layers: [{ id: 'c', type: 'line', source: 'c' }] };
+    expect(sourceNotices(style, loadRegistry(), { app: 'app-new', today: '2026-12-24' }).map((v) => v.rule)).toContain('unregistered-host');
+    expect(validateStyleMin(style, loadRegistry(), { platform: 'web', app: 'app-new', today: '2026-12-24' })).toEqual([]);
+  });
+
+  test('GeoJSON the app serves itself or holds in memory is no server to check', () => {
+    for (const data of ['/data/points.geojson', './points.geojson', { type: 'FeatureCollection', features: [] }]) {
+      const style = { version: 8 as const, sources: { c: { type: 'geojson', data } }, layers: [{ id: 'c', type: 'line', source: 'c' }] };
+      expect(sourceNotices(style, loadRegistry(), { app: 'app-new', today: '2026-12-24' })).toEqual([]);
     }
+  });
+  test('the public registry names no app: waivers live in the apps', () => {
+    expect(loadRegistry().waivers).toEqual([]);
   });
 });

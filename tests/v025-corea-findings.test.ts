@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { loadRegistry, validateStyleMin, localizeLabels, labelTextField, seaNameLayerFrom, readsName, SEA_NAME_PAINT_DARK } from '../src/index';
+import { loadRegistry, sourceNotices, validateStyleMin, localizeLabels, labelTextField, seaNameLayerFrom, readsName, SEA_NAME_PAINT_DARK } from '../src/index';
 import type { StyleLike } from '../src/index';
 
 const registry = loadRegistry();
@@ -59,10 +59,10 @@ describe('v0.2.5 — registered hosts include their subdomains', () => {
     layers: [{ id: 'water', type: 'fill', source: 'carto' }],
   });
   test('tiles.basemaps.cartocdn.com (a CARTO style source) is registered via basemaps.cartocdn.com', () => {
-    expect(validateStyleMin(style('tiles.basemaps.cartocdn.com'), registry, opts).map((v) => v.rule)).not.toContain('unregistered-host');
+    expect(sourceNotices(style('tiles.basemaps.cartocdn.com'), registry, { app: 'app-a', today: '2026-12-24' }).map((v) => v.rule)).not.toContain('unregistered-host');
   });
   test('negative controls: a look-alike suffix and an unrelated host are still unregistered', () => {
-    expect(validateStyleMin(style('basemaps.cartocdn.com.example.net'), registry, opts).map((v) => v.rule)).toContain('unregistered-host');
-    expect(validateStyleMin(style('evil-cartocdn.com'), registry, opts).map((v) => v.rule)).toContain('unregistered-host');
+    expect(sourceNotices(style('basemaps.cartocdn.com.example.net'), registry, { app: 'app-a', today: '2026-12-24' }).map((v) => v.rule)).toContain('unregistered-host');
+    expect(sourceNotices(style('evil-cartocdn.com'), registry, { app: 'app-a', today: '2026-12-24' }).map((v) => v.rule)).toContain('unregistered-host');
   });
 });
