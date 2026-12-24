@@ -112,7 +112,7 @@ test('지도 자료의 한시 허용을 알린다', () => {
 같은 것은 어느 지도에서나 같은 색과 같은 모양이다. 색은 무엇인지, 채움과 점선은 어디까지 왔는지를 말한다. 초록은 앱의 주인공만 쓴다. 앱에 색 값을 직접 적지 않는다.
 
 ```ts
-import { KINDS, legendRows, linePaint, LINE_EDGE, markImage, markImageId, MARK_PIXEL_RATIO, POWER_FUEL, startPulse } from '@masterchillax/globe-kit';
+import { groupRadius, legendRows, linePaint, LINE_EDGE, markImage, markImageId, MARK_PIXEL_RATIO, POWER_FUEL, startPulse, STATUS_COLORS } from '@masterchillax/globe-kit';
 
 map.addImage(markImageId('gas', 'building'), markImage('gas', 'building'), { pixelRatio: MARK_PIXEL_RATIO });
 map.addImage(markImageId('power', 'running', 'solar'), markImage('power', 'running', POWER_FUEL.solar.color), { pixelRatio: MARK_PIXEL_RATIO }); // 둘째 층
