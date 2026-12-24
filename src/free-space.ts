@@ -15,6 +15,37 @@ const AIR_PX = 16;
 /** Where panels cover nearly everything, this share of the map still counts as free, or the camera would have nowhere to look. */
 const LEAST_FREE = 0.3;
 
+/** A globe smaller than this across is not worth making room for: then a panel lies over it. */
+const LEAST_GLOBE_PX = 200;
+/** As getBoundingClientRect() gives it. */
+export interface Box { left: number; top: number; right: number; bottom: number }
+/**
+ * What panels cover, for freePadding() and FreeCamera.cover(). Each panel takes the side that leaves the map most room: a
+ * list on a wide map its left, the same list across a narrow one its top or bottom. A panel that would leave next to nothing
+ * whichever side it took counts as lying over the map: the globe stays behind it rather than being pushed out of sight.
+ */
+export function coveredBy(map: Box, panels: readonly Box[]): Edges {
+  const [width, height] = [map.right - map.left, map.bottom - map.top];
+  let edges: Edges = { top: 0, right: 0, bottom: 0, left: 0 };
+  // The globe is round: what counts is the circle that fits, not the area. Between equals a panel takes a side, not the top.
+  const rank = (e: Edges): [circle: number, side: number, area: number] => {
+    const [w, h] = [width - e.left - e.right, height - e.top - e.bottom];
+    return [Math.min(w, h), Number(e.top === edges.top && e.bottom === edges.bottom), w * h];
+  };
+  const area = (p: Box): number => (p.right - p.left) * (p.bottom - p.top);
+  for (const p of [...panels].sort((a, b) => area(b) - area(a))) {
+    const isOver = p.left < map.right - edges.right && p.right > map.left + edges.left && p.top < map.bottom - edges.bottom && p.bottom > map.top + edges.top;
+    if (!isOver) continue;
+    const sides: Edges[] = [
+      { ...edges, left: Math.max(edges.left, p.right - map.left) }, { ...edges, right: Math.max(edges.right, map.right - p.left) },
+      { ...edges, top: Math.max(edges.top, p.bottom - map.top) }, { ...edges, bottom: Math.max(edges.bottom, map.bottom - p.top) },
+    ];
+    const [best] = sides.map((e) => [rank(e), e] as const).filter(([[circle]]) => circle >= LEAST_GLOBE_PX).sort(([a], [b]) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2]);
+    if (best) edges = best[1];
+  }
+  return edges;
+}
+
 /** The padding that keeps the camera on the free part of the map. Give what the panels really cover, in pixels. */
 export function freePadding({ width, height }: Size, covered: Partial<Edges>, air = AIR_PX): Edges {
   const side = (from: number, to: number, whole: number): [number, number] => {
