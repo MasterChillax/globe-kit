@@ -72,7 +72,7 @@ droppedNotes(stack);                                 // ['위성 사진: 키 없
 |---|---|
 | `dark` | 벡터 지도, 지형 음영, z14부터 3D 건물 |
 | `satellite` | Esri 사진(키 없으면 z9까지 Blue Marble) |
-| `auto` | 멀리서는 `dark`, z11.5–12.5에서 사진으로. 앱이 다르게 하려면 `autoFade: [10.6, 11.2]`처럼 고른다(v0.5.1). 길, 음영, 이름 색이 모두 이 값을 따른다. 멀리서는 사진 타일을 요청하지 않는다 |
+| `auto` | 멀리서는 `dark`, z10.6–11.2에서 사진으로(v0.6.0. 그전에는 11.5–12.5). 앱이 다르게 하려면 `autoFade: [11.5, 12.5]`처럼 고른다(v0.5.1). 길, 음영, 이름 색이 모두 이 값을 따른다. 멀리서는 사진 타일을 요청하지 않는다 |
 | `night` | z10까지 Black Marble, 그다음은 벡터 지도 |
 
 - **키를 먼저 묻는다**: `askPhotoKey(key)`가 `accepted`일 때 사진을 쓴다. `refused`면 `photoStopped: true`로 열고 `PHOTO_REFUSED_NOTE`를 보인다. 타일 창구(`ibasemaps-api`)는 키처럼 생긴 글자면 틀리거나 만료된 것에도 사진을 준다. 만료와 허용 주소는 그 앞의 스타일 창구(`basemapstyles-api`)가 가린다(2026-12-24 실측). 타일이 온다고 키가 정상인 것이 아니다. 타일 주소 자체는 Esri 문서가 스타일의 바탕 서비스로 적은 것이다(https://developers.arcgis.com/rest/basemap-styles/service-data/).
@@ -130,6 +130,22 @@ legendRows(['gas', 'own']); // 언제나 표의 차례로: 주인공, 가스
 - **`STATUS_COLORS.good`은 주인공과 거의 같은 초록이다.** 화살표, 부호, 글자 없이 색만으로 쓰지 않는다.
 - **앱의 도표 색도 같은 자로 잰다**: `expect(closeColours({ 매출: '#…', 영업이익: '#…' })).toEqual([])`. 기준은 보통 눈 15, 색각 이상 셋에서 8이다.
 - 색은 골라잡은 것이 아니라 셈한 것이다. 값을 바꾸면 `tests/look.test.ts`가 가까워진 짝을 말해 준다.
+
+## 보기 목록과 최근 위성 (v0.6.0)
+바탕은 어느 앱에서나 같은 이름, 같은 차례다: 자동(처음), 위성 사진, 한국 상세, 어두운 지도, 야간 영상. 「최근 위성 겹치기」는 바탕이 아니라 그 위에 따로 켜는 것이다. 앱은 이름을 적지 않고 `VIEWS`를 그대로 그린다.
+
+```ts
+const why = viewBlocked(stack, id, bounds); // null이면 고를 수 있다. 아니면 까닭: 「한국 안에서만」, 「위성 사진: 키 없음」
+VIEWS.map(({ id, label, hint }) => …);      // 고를 수 없는 단추는 없애지 않고 흐리게 두고 까닭을 적는다. moveend마다 다시 묻는다
+RECENT_SWITCH.label;
+
+const recent = startRecent(map, stack.recent, {
+  onChange: ({ caption, drawn }) => {                       // caption은 지도 구석에: 「촬영 2026-12-21 · …」, 찾는 중, 없음, 읽지 못함
+    applyBasemap(map, basemap.states({ view, recent: drawn })); // 벡터 지도가 사진에 자리를 내준다
+  },
+});
+recent.stop();
+```
 
 ## 지구본의 자리: 패널을 뺀 빈 곳의 가운데 (v0.5.0)
 ```ts

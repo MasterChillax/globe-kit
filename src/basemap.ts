@@ -8,7 +8,8 @@ import { PHOTO_TONES, type PhotoTone } from './tone';
  * up while it is. Pure: an app builds its style from `style()` and sends `states()` to the live map on a switch, so
  * both come from the same rule. Rules and numbers were measured on the Jarvis globe (master-jarvis #755, #783, #793, #824).
  */
-export type BasemapView = 'dark' | 'satellite' | 'auto' | 'night';
+/** `korea` is the satellite view with V-World's photo of Korea wherever that has one, from KOREA_FROM.alone on. */
+export type BasemapView = 'dark' | 'satellite' | 'auto' | 'night' | 'korea';
 export interface BasemapChoice {
   view: BasemapView;
   tone?: PhotoTone;
@@ -33,11 +34,16 @@ export const BASEMAP_IDS = {
  * gets its own source, and the near one fades in above the zoom where a settled view already holds only near tiles.
  */
 export const PHOTO_BANDS = { farTileMaxzoom: 10, nearTileMinzoom: 11, fade: [10.6, 11.2] } as const;
-/** In the automatic view the map is dark from afar and a photo near a facility. */
-export const AUTO_FADE = [11.5, 12.5] as const;
+/**
+ * In the automatic view the map is dark from afar and a photo from where a whole port fills it. The same zooms as the seam of
+ * Esri's two products: the coarse far one never stands alone.
+ */
+export const AUTO_FADE = PHOTO_BANDS.fade;
 /** V-World's own tiles change photo and season with zoom: one photo inland from z11, and the next one from z15. Next to
  * Esri it may only stand where it stays one product. */
 export const KOREA_FROM = { alone: 11, overEsri: 15 } as const;
+/** Zooms over which it covers what lies under it: two photos of different days must not jump. */
+const KOREA_FADE = 0.4;
 /** Above the fade the far photo is only what a missing near tile shows; muted, it reads as haze and not as a patch. */
 const FAR_BACKDROP = { saturation: -0.4, brightnessMax: 0.82 } as const;
 /** Road lines are styled for the dark map; at full strength they are thick dark stripes on a photo. */
@@ -188,13 +194,14 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
   const layers = [...base.layers.slice(0, at), ...relief, ...imagery, ...above.slice(0, standAt), ...(buildings ? [buildings] : []), ...above.slice(standAt)];
 
   const answers = (choice: BasemapChoice): boolean => Boolean(esri) && !choice.photoStopped;
-  const koreaFrom = (choice: BasemapChoice): number => (answers(choice) ? KOREA_FROM.overEsri : KOREA_FROM.alone);
+  const showsKorea = (choice: BasemapChoice): boolean => choice.view === 'korea' || (showsPhoto(choice) && Boolean(choice.korea));
+  const koreaFrom = (choice: BasemapChoice): number => (choice.view !== 'korea' && answers(choice) ? KOREA_FROM.overEsri : KOREA_FROM.alone);
   const fadeOf = (choice: BasemapChoice): ZoomRange => {
     const fade = choice.autoFade ?? AUTO_FADE;
     if (!(fade[0] < fade[1])) throw new Error(`globe-kit: autoFade must rise from one zoom to a higher one: ${fade.join(', ')}`);
     return fade;
   };
-  const showsPhoto = (choice: BasemapChoice): boolean => choice.view === 'satellite' || choice.view === 'auto';
+  const showsPhoto = (choice: BasemapChoice): boolean => choice.view === 'satellite' || choice.view === 'auto' || choice.view === 'korea';
 
   const ownPhotoZooms = (choice: BasemapChoice): ZoomRange[] => {
     if (choice.view === 'night') return night ? [rangeOf(night)] : [];
@@ -202,8 +209,8 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
     const from = choice.view === 'auto' ? fadeOf(choice)[0] : 0;
     if (answers(choice)) return [[from, MAX_ZOOM]];
     return [
-      ...(choice.view === 'satellite' && overview ? [rangeOf(overview)] : []),
-      ...(choice.korea && korea ? [[Math.max(from, koreaFrom(choice)), MAX_ZOOM] as const] : []),
+      ...(choice.view !== 'auto' && overview ? [rangeOf(overview)] : []),
+      ...(showsKorea(choice) && korea ? [[Math.max(from, koreaFrom(choice)), MAX_ZOOM] as const] : []),
     ];
   };
 
@@ -226,7 +233,7 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
     const toned = { 'raster-saturation': tone.saturation, 'raster-brightness-max': tone.brightnessMax };
     const fade = fadeOf(choice);
 
-    if (overview) put(overview.id, choice.view === 'satellite' && !answers(choice), rangeOf(overview), toned);
+    if (overview) put(overview.id, showsPhoto(choice) && !isAuto && !answers(choice), rangeOf(overview), toned);
     if (esri) {
       const [open, whole] = PHOTO_BANDS.fade;
       const backdrop = (name: 'saturation' | 'brightnessMax'): unknown[] =>
@@ -240,8 +247,11 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
         'raster-opacity': isAuto ? lowerRamp(fade, [open, whole]) : ramp([open, whole]), ...toned,
       });
     }
-    // V-World's terms forbid changing its content, so its photo is drawn as served, without a tone.
-    if (korea) put(korea.id, showsPhoto(choice) && Boolean(choice.korea), [Math.max(koreaFrom(choice), isAuto ? fade[0] : 0), MAX_ZOOM]);
+    // V-World's terms forbid changing its content, so its photo is drawn as served, without a tone. It only comes in softly.
+    if (korea) {
+      const starts = Math.max(koreaFrom(choice), isAuto ? fade[0] : 0);
+      put(korea.id, showsKorea(choice), [starts, MAX_ZOOM], { 'raster-opacity': ramp([starts, starts + KOREA_FADE]) });
+    }
     if (night) put(night.id, choice.view === 'night', rangeOf(night));
 
     for (const layer of above) {

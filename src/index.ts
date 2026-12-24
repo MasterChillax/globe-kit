@@ -28,3 +28,7 @@ export { MOST_WAVES, PULSE_MS, pulseReach, pulseSpots, pulseValues, startPulse }
 export type { Pulse, PulseMap, PulseSpot } from './pulse';
 export { fitPlaces, freeCamera, freePadding, wholeGlobe } from './free-space';
 export type { CameraMap, Edges, FreeCamera, Size } from './free-space';
+export { FIRST_VIEW, RECENT_SWITCH, VIEWS, viewBlocked } from './views';
+export type { ViewBounds } from './views';
+export { nearPicturesFrom, startRecent } from './recent-overlay';
+export type { RecentMap, RecentOptions, RecentState } from './recent-overlay';
