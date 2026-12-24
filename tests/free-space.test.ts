@@ -1,0 +1,92 @@
+import { describe, expect, test } from 'vitest';
+import { fitPlaces, freeCamera, freePadding, wholeGlobe, type CameraMap } from '../src/index';
+
+const SIZES = [[1280, 720], [1600, 900], [1920, 1080], [2560, 1300]] as const;
+/** Where the globe's rim lies on the screen, worked out from the camera alone, point by point. */
+function rim(size: { width: number; height: number }, view: ReturnType<typeof wholeGlobe>, pitch: number, latitude = 0) {
+  const f = 1.5 * size.height, t = (pitch * Math.PI) / 180, R = (512 * 2 ** view.zoom) / (2 * Math.PI * Math.cos((latitude * Math.PI) / 180));
+  const { left, right, top, bottom } = view.padding, x0 = left + (size.width - left - right) / 2, y0 = top + (size.height - top - bottom) / 2;
+  const C = [0, R * Math.sin(t), f + R * Math.cos(t)] as const; let box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+  for (let a = 0; a < 180; a++) for (let b = 0; b < 360; b += 2) {
+    const [u, v] = [(a * Math.PI) / 180, (b * Math.PI) / 180]; const n = [Math.sin(u) * Math.cos(v), Math.sin(u) * Math.sin(v), Math.cos(u)] as const;
+    const p = [C[0] + R * n[0], C[1] + R * n[1], C[2] + R * n[2]] as const; if (n[0] * p[0] + n[1] * p[1] + n[2] * p[2] > 0) continue;
+    const x = x0 + (f * p[0]) / p[2], y = y0 + (f * p[1]) / p[2]; box = { left: Math.min(box.left, x), right: Math.max(box.right, x), top: Math.min(box.top, y), bottom: Math.max(box.bottom, y) };
+  }
+  return box;
+}
+
+describe('the globe in the free part', () => {
+  test.each(SIZES.flatMap(([width, height]) => [0, 45, 75].map((pitch) => [width, height, pitch] as const)))('%i x %i, tilted by %i: whole, in the middle, clear of both panels', (width, height, pitch) => {
+    const covered = { left: 320, right: 360 };
+    const box = rim({ width, height }, wholeGlobe({ width, height }, freePadding({ width, height }, covered), { pitch, latitude: 36 }), pitch, 36);
+    expect(box.left).toBeGreaterThan(covered.left);
+    expect(box.right).toBeLessThan(width - covered.right);
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    expect(box.bottom).toBeLessThanOrEqual(height);
+    expect(Math.abs((box.left + box.right) / 2 - (covered.left + (width - covered.left - covered.right) / 2))).toBeLessThan(2);
+    expect(Math.abs((box.top + box.bottom) / 2 - height / 2)).toBeLessThan(3);
+    expect(Math.max((box.right - box.left) / (width - 680), (box.bottom - box.top) / height)).toBeGreaterThan(0.85);
+  });
+  test('on a phone it stands over the sheet', () => {
+    const size = { width: 390, height: 760 };
+    const box = rim(size, wholeGlobe(size, freePadding(size, { bottom: 300 })), 0);
+    expect(box.bottom).toBeLessThan(460);
+    expect(box.left).toBeGreaterThanOrEqual(0);
+  });
+  test('panels that cover nearly everything leave the camera something to look at', () => {
+    const { left, right } = freePadding({ width: 600, height: 800 }, { left: 400, right: 400 });
+    expect(600 - left - right).toBeCloseTo(180, 5);
+  });
+});
+
+describe('a group of places', () => {
+  const size = { width: 1600, height: 900 };
+  const padding = freePadding(size, { left: 320, right: 360 });
+  test('is nearer when it is small, and never nearer than asked', () => {
+    const zoom = (box: [number, number, number, number]) => fitPlaces(size, padding, box).zoom;
+    expect(zoom([124, 33, 132, 39])).toBeGreaterThan(zoom([100, 10, 140, 45]));
+    expect(zoom([129.0, 35.0, 129.0, 35.0])).toBe(12);
+  });
+  test('needs more room when the map is tilted or turned', () => {
+    const flat = fitPlaces(size, padding, [120, 30, 128, 32]).zoom;
+    expect(fitPlaces(size, padding, [120, 30, 128, 32], { bearing: 90 }).zoom).toBeLessThan(flat);
+    expect(fitPlaces(size, padding, [124, 30, 126, 38], { pitch: 60 }).zoom).not.toBe(fitPlaces(size, padding, [124, 30, 126, 38]).zoom);
+  });
+  test('over the date line stays together, and round the whole globe shows the whole globe', () => {
+    expect(fitPlaces(size, padding, [170, -10, -170, 10])).toMatchObject({ center: { lng: -180, lat: 0 } });
+    expect(fitPlaces(size, padding, [-170, -60, 170, 60]).zoom).toBeCloseTo(wholeGlobe(size, padding).zoom, 5);
+  });
+});
+
+function fakeMap(width = 1600, height = 900) {
+  const calls: { name: string; options: Record<string, unknown> }[] = []; const state = { zoom: 0, pitch: 0, center: { lng: 0, lat: 0 } }; let resized = () => {}; const box = { clientWidth: width, clientHeight: height };
+  const take = (name: string) => (options: Record<string, unknown>) => { calls.push({ name, options }); if (typeof options.zoom === 'number') state.zoom = options.zoom; if (typeof options.pitch === 'number') state.pitch = options.pitch; if (options.center) state.center = options.center as typeof state.center; };
+  const map: CameraMap = { getContainer: () => box, getCenter: () => state.center, getZoom: () => state.zoom, getPitch: () => state.pitch, getBearing: () => 0, easeTo: take('easeTo'), flyTo: take('flyTo'), on: (_, l) => { resized = l; }, off: () => { resized = () => {}; } };
+  return { map, calls, state, box, resize: () => resized() };
+}
+const paddingOf = (call: { options: Record<string, unknown> } | undefined) => call?.options.padding as { left: number; right: number; bottom: number };
+
+describe('the camera', () => {
+  test('a panel that opens moves the whole globe and makes it fit', () => {
+    const { map, calls } = fakeMap(1280, 900); const camera = freeCamera(map, { left: 320 });
+    camera.home({ lng: 127, lat: 36 }); const before = calls.at(-1)!.options.zoom as number;
+    camera.cover({ left: 320, right: 360 });
+    expect(paddingOf(calls.at(-1)).right).toBe(376);
+    expect(calls.at(-1)!.options.zoom).toBeLessThan(before);
+    expect(calls.at(-1)!.options.duration).toBeGreaterThan(0);
+  });
+  test('close up a panel moves the map and leaves the zoom to the reader', () => {
+    const { map, calls, state } = fakeMap(); const camera = freeCamera(map, { left: 320 });
+    camera.home({ lng: 127, lat: 36 }); state.zoom = 9; camera.cover({});
+    expect(calls.at(-1)!.options).not.toHaveProperty('zoom');
+    expect(paddingOf(calls.at(-1)).left).toBe(16);
+  });
+  test('a place, a group and the start all use one free part, also after the window changed', () => {
+    const { map, calls, box, resize } = fakeMap(); const camera = freeCamera(map, { left: 320 });
+    camera.go({ lng: 50, lat: 27 }, 9); expect(paddingOf(calls.at(-1)).left).toBe(336);
+    camera.fit([120, 30, 130, 40]); expect(paddingOf(calls.at(-1)).left).toBe(336); expect(calls.at(-1)!.options.center).toEqual({ lng: 125, lat: 35 });
+    camera.home({ lng: 0, lat: 0 }); const wide = calls.at(-1)!.options.zoom as number;
+    box.clientWidth = 800; resize(); expect(calls.at(-1)!.options.zoom).toBeLessThan(wide);
+    camera.stop(); const count = calls.length; resize(); expect(calls).toHaveLength(count);
+  });
+});

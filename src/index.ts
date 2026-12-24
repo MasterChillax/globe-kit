@@ -26,3 +26,5 @@ export * from './look';
 export { MARK_PIXEL_RATIO, alertImage, groupImage, markImage } from './mark-image';
 export { MOST_WAVES, PULSE_MS, pulseReach, pulseSpots, pulseValues, startPulse } from './pulse';
 export type { Pulse, PulseMap, PulseSpot } from './pulse';
+export { fitPlaces, freeCamera, freePadding, wholeGlobe } from './free-space';
+export type { CameraMap, Edges, FreeCamera, Size } from './free-space';
