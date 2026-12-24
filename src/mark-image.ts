@@ -1,4 +1,4 @@
-import { GROUP_DISC, KINDS, MARK_BOX, MARK_CORE, MARK_EDGE, groupRadius, markPaint, type Kind, type Stage } from './look';
+import { ALERT, GROUP_DISC, KINDS, MARK_BOX, MARK_CORE, MARK_EDGE, groupRadius, markPaint, type Kind, type Stage } from './look';
 
 /** Pictures for map.addImage(id, image, { pixelRatio: MARK_PIXEL_RATIO }), the same as markSvg() draws. For the browser. */
 export const MARK_PIXEL_RATIO = 2;
@@ -31,6 +31,28 @@ export function markImage(kind: Kind, stage: Stage = 'running', tint?: string): 
     pen.beginPath();
     pen.arc(MARK_BOX / 2, MARK_BOX / 2, MARK_CORE, 0, 2 * Math.PI);
     pen.fill();
+  });
+}
+
+/** The mark of an alert, as alertSvg() draws it. */
+export function alertImage(): ImageData {
+  return drawn(MARK_BOX, (pen) => {
+    pen.beginPath();
+    pen.arc(10, 10, 7.2, 0, 2 * Math.PI);
+    pen.fillStyle = ALERT.color;
+    pen.fill();
+    pen.lineWidth = 2;
+    pen.strokeStyle = ALERT.edge;
+    pen.stroke();
+    pen.lineWidth = 2.2;
+    pen.lineCap = 'round';
+    pen.strokeStyle = ALERT.ink;
+    for (const [from, to] of [[5.6, 10.6], [13.6, 13.7]] as const) {
+      pen.beginPath();
+      pen.moveTo(10, from);
+      pen.lineTo(10, to);
+      pen.stroke();
+    }
   });
 }
 

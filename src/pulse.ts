@@ -1,7 +1,7 @@
 import { instancedLayer, rgb, type GlMap, type InstancedLayer } from './instanced-layer';
 import { MAIN_COLOR } from './look';
 
-/** Waves that run out from places and fade, one a second or so. All of them are one draw of the graphics card. */
+/** Calm waves that run out from places and fade. All of them are one draw of the graphics card. */
 
 export interface PulseSpot {
   lon: number;
@@ -21,14 +21,14 @@ export interface PulseMap extends GlMap {
   getContainer(): { clientWidth: number; getBoundingClientRect(): { top: number; bottom: number } };
 }
 
-/** One wave leaves a place each time; it takes twice as long to fade. */
-const BEAT_MS = 1_200;
+/** A wave leaves a place each time, and has faded when the next one leaves. Slow, as a map stays open for hours. */
+export const PULSE_MS = 2_500;
 const FRAME_MS = 33;
 const FADE_MS = 500;
-/** So many places beat each in its own time: a whole globe that flashes at once is hard on the eyes. */
-const MANY = 40;
+/** Never more waves at a time: beyond, they cover the map, and nothing on it is the important thing any more. */
+export const MOST_WAVES = 40;
 /** Places closer than this send one wave together. */
-const APART_PX = { few: 12, many: 30 };
+const APART_PX = 12;
 /** On a map narrower than this the whole globe is small, and full waves would cover one another. */
 const NARROW_PX = 480;
 const DOT_PX = 5;
@@ -36,14 +36,23 @@ const RAD = Math.PI / 180;
 const WORLD_PX = 512;
 
 /** How far a wave runs, in pixels. Many places lie close together. */
-export const pulseReach = (count: number, width: number): number => (count > MANY ? 20 : count > 12 ? 30 : 40) * (width < NARROW_PX ? 0.5 : 1);
+export const pulseReach = (count: number, width: number): number => (count > 12 ? 30 : 40) * (width < NARROW_PX ? 0.5 : 1);
 
-/** One of several places of one colour that would lie on top of one another on the screen. The one with the biggest mark stays. */
+/**
+ * One of several places of one colour that would lie on top of one another on the screen. The one with the biggest mark stays.
+ * With more than MOST_WAVES left, places farther and farther apart count as together until few enough are.
+ */
 export function pulseSpots(spots: readonly PulseSpot[], zoom: number): Required<PulseSpot>[] {
-  const px = spots.length > MANY ? APART_PX.many : APART_PX.few;
-  const kept: Required<PulseSpot>[] = [];
   const full = spots.map((s) => ({ color: MAIN_COLOR, from: DOT_PX, ...s })).sort((a, b) => b.from - a.from);
-  for (const spot of full) {
+  for (let px = APART_PX; ; px *= 1.3) {
+    const kept = apart(full, zoom, px);
+    if (kept.length <= MOST_WAVES) return kept;
+  }
+}
+
+function apart(spots: readonly Required<PulseSpot>[], zoom: number, px: number): Required<PulseSpot>[] {
+  const kept: Required<PulseSpot>[] = [];
+  for (const spot of spots) {
     const cos = Math.cos(spot.lat * RAD);
     const degrees = (px * 360 * cos) / (WORLD_PX * 2 ** zoom);
     const lies = (k: PulseSpot): boolean => Math.hypot(k.lat - spot.lat, (((k.lon - spot.lon + 540) % 360) - 180) * cos) < degrees;
@@ -52,10 +61,13 @@ export function pulseSpots(spots: readonly PulseSpot[], zoom: number): Required<
   return kept;
 }
 
+/** Every place starts at a moment of its own, 0..1, so that they never flash together. */
+const ownTime = (lon: number, lat: number): number => { const v = Math.sin(lon * 127.1 + lat * 311.7) * 43758.5453; return v - Math.floor(v); };
+
 /** Web Mercator, 0..1, colour, the time of its own beat, and where its waves start: what each place brings to the shader. */
-export function pulseValues(spots: readonly Required<PulseSpot>[], isMany: boolean): Float32Array<ArrayBuffer> {
+export function pulseValues(spots: readonly Required<PulseSpot>[]): Float32Array<ArrayBuffer> {
   return new Float32Array(spots.flatMap(({ lon, lat, color, from }) => [
-    (lon + 180) / 360, (1 - Math.asinh(Math.tan(lat * RAD)) / Math.PI) / 2, ...rgb(color), isMany ? Math.abs(lon * 7.1 + lat * 3.7) % 1 : 0, from,
+    (lon + 180) / 360, (1 - Math.asinh(Math.tan(lat * RAD)) / Math.PI) / 2, ...rgb(color), ownTime(lon, lat), from,
   ]));
 }
 
@@ -93,8 +105,8 @@ void main() {
   float r = length(v_px);
   float beats = u_beats + v_look.a;
   float out_of_mark = max(0.0, r - v_from + ${DOT_PX}.0);
-  float glow = exp(-out_of_mark * out_of_mark / (u_reach * 3.2)) * (0.38 + 0.27 * cos(fract(beats) * 6.28318));
-  float moving = max(glow, max(wave(r, fract(beats * 0.5)), wave(r, fract(beats * 0.5 + 0.5))));
+  float glow = exp(-out_of_mark * out_of_mark / (u_reach * 3.2)) * (0.36 + 0.1 * cos(fract(beats) * 6.28318));
+  float moving = max(glow, wave(r, fract(beats)));
   float still = ring(r, v_from + min(9.0, u_reach * 0.6), 4.0);
   // A mark bigger than a dot holds something to read.
   float clear = v_from > ${DOT_PX}.5 ? smoothstep(v_from - 1.0, v_from, r) : 1.0;
@@ -145,7 +157,7 @@ export function startPulse(map: PulseMap, isStill: boolean): Pulse {
     id, attributes: [['a_pos', 2], ['a_look', 4], ['a_from', 1]], vertex: VERTEX, fragment: FRAGMENT,
     uniforms: (set) => {
       const now = performance.now();
-      set('u_beats', ((now - start) / BEAT_MS) % 3_600);
+      set('u_beats', ((now - start) / PULSE_MS) % 3_600);
       set('u_reach', reach);
       set('u_still', still ? 1 : 0);
       set('u_strength', strength(now));
@@ -176,7 +188,7 @@ export function startPulse(map: PulseMap, isStill: boolean): Pulse {
     show(spots) {
       const shown = pulseSpots(spots, map.getZoom());
       reach = pulseReach(shown.length, map.getContainer().clientWidth);
-      layer.load(pulseValues(shown, spots.length > MANY));
+      layer.load(pulseValues(shown));
     },
     stop() {
       if (isStill || document.hidden) return remove();
