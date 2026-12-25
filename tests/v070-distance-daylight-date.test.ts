@@ -19,6 +19,13 @@ describe('pipes and ships by distance', () => {
     expect(valueAt('line-width', line['line-width'], zoom)).toBeCloseTo(width, 5);
     expect(valueAt('line-opacity', line['line-opacity'], zoom)).toBeCloseTo(opacity, 5);
   });
+  test('the edge of a pipe stands out by the same little on each side, near and far', () => {
+    for (const zoom of [1, 4, 8]) {
+      const [running, planned] = [pipePaint('gasPipe', 'running'), pipePaint('gasPipe', 'planned')];
+      expect(running.edge['line-width']).toBe(0.8);
+      expect(valueAt('line-width', planned.edge['line-width'], zoom) - valueAt('line-width', planned.line['line-width'], zoom)).toBeCloseTo(1.6, 5);
+    }
+  });
   test('a sketch is fainter, and only a sketch', () => {
     const { line } = pipePaint('oilPipe', 'running', { schematic: 'schematic' });
     expect(valueAt('line-opacity', line['line-opacity'], 8, { schematic: true })).toBeCloseTo(0.22, 5);

@@ -196,7 +196,7 @@ const { edge, line } = pipePaint('gasPipe', 'building', { schematic: 'schematic'
 shipOpacity(0.9, ['==', ['get', 'kept'], true]);   // 줌 2.5 이하에서 0.4배, 줌 6부터 그대로. 조건에 맞는 배는 늘 그대로
 shipShareAt(map.getZoom());                        // 지도가 직접 그리지 않는 층에 쓸 숫자
 ```
-운영 중인 관은 수가 많아 옅고, 건설 중이거나 제안된 관은 짙다. `edge`는 사진 위에서만 켠다. 값은 `PIPE_LOOK`과 `SHIP_AFAR` 한 곳이다.
+운영 중인 관은 수가 많아 옅고, 건설 중이거나 제안된 관은 짙다. `edge`는 사진 위에서만 켠다. 테는 한쪽 0.8px(`PIPE_EDGE`)로 다른 선보다 가늘다. 멀리서는 0.3px 관이 수천 줄이라 넓은 테가 사진을 어둡게 덮는다. 값은 `PIPE_LOOK`, `PIPE_EDGE`, `SHIP_AFAR` 한 곳이다.
 
 ## 지구본의 자리: 패널을 뺀 빈 곳의 가운데 (v0.5.0)
 ```ts
