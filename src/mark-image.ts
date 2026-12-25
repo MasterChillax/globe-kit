@@ -1,3 +1,4 @@
+import { ICON_MARGIN, iconParts, type Icon, type IconLook } from './icons';
 import type { RingStroke } from './relation';
 import { ALERT, GROUP_DISC, KINDS, MARK_BOX, MARK_CORE, MARK_EDGE, groupRadius, markPaint, type Kind, type Stage } from './look';
 
@@ -33,6 +34,24 @@ export function markImage(kind: Kind, stage: Stage = 'running', tint?: string): 
     pen.beginPath();
     pen.arc(MARK_BOX / 2, MARK_BOX / 2, MARK_CORE, 0, 2 * Math.PI);
     pen.fill();
+  });
+}
+
+/** A picture of icons.ts, the same as iconSvg() draws, with its margin round the box of 20. */
+export function iconImage(icon: Icon, look: IconLook = {}): ImageData {
+  return drawn(MARK_BOX + 2 * ICON_MARGIN, (pen) => {
+    pen.translate(ICON_MARGIN, ICON_MARGIN);
+    pen.lineJoin = 'round';
+    pen.lineCap = 'round';
+    for (const { path, fill, stroke, width = 0, from, shift } of iconParts(icon, look)) {
+      const shape = new Path2D(path);
+      pen.save();
+      if (from !== undefined) { pen.beginPath(); pen.rect(0, from, MARK_BOX, MARK_BOX - from); pen.clip(); }
+      if (shift) { pen.translate(shift[0], shift[1]); pen.scale(shift[2], shift[2]); }
+      if (fill) { pen.fillStyle = fill; pen.fill(shape); }
+      if (stroke) { pen.lineWidth = width; pen.strokeStyle = stroke; pen.stroke(shape); }
+      pen.restore();
+    }
   });
 }
 
