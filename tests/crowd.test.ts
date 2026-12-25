@@ -22,7 +22,8 @@ describe('groups', () => {
     const orders = [order(10, 2, '#cccccc', true), order(-20, 4, '#ffcc00'), order(300, 5, '#ff0000')];
     for (const list of [orders, [...orders].reverse()]) {
       const [group] = groupPlaces([own('live', 0)], SCALE, { orders: list });
-      expect(group!.more).toEqual({ count: 2, order: 4, tone: '#ffcc00', hasLikely: true });
+      expect(group!.more).toMatchObject({ count: 2, order: 4, tone: '#ffcc00', hasLikely: true });
+      expect(new Set(group!.more!.orders)).toEqual(new Set(orders.slice(0, 2)));
     }
     expect(groupPlaces([own('live', 0)], SCALE)[0]!.more).toBeNull();
   });

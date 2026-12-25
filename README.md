@@ -139,7 +139,7 @@ addRelationImages(map);                                     // 한 번. 바탕�
 const look = placeLook({ own: 'live', others: ['coming'], isLikely: true }); // 피처의 properties로 넣는다
 const { ground, rings, far } = relationLayers('places');    // ground → 앱의 기호 → rings 차례로 쌓는다. far는 줌 4.5보다 멀 때
 const groups = groupPlaces(ownPlaces, scale, { orders });   // 멀리서: 36px 안의 우리 자리를 원반 하나로
-groupLayers('groups');  pickedLayer('picked');              // groups의 properties는 groupLook(group)
+groupLayers('groups');  pickedLayer('picked');              // groups의 properties는 groupLook(group). group.more.orders는 far에서 뺀다
 const moved = spreadRings(ringed, scale);                   // 가까이서 24px 안에 겹친 고리를 34px로 벌린다(여섯 개까지)
 const pulse = startPulse(map, isStill, { under: ground.id, onSlow: () => {} });
 pulse.show(liveSpots(places));                              // 물결은 가장 바깥 고리의 밖에서 떠난다

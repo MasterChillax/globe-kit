@@ -20,22 +20,23 @@ export const GROUP_PX = 36;
 export interface GroupPlace extends Spot { state: 'live' | 'record' }
 export interface OrderPlace extends Spot { /** ringOrder() of the order. */ order: number; tone: string; isLikely: boolean }
 /** The orders that lie under a disc, told by a small number at its lower right. */
-export interface GroupMore { count: number; /** Of the one highest in rank, and so is the colour. */ order: number; tone: string; hasLikely: boolean }
-export interface PlaceGroup<P extends GroupPlace> extends Spot { state: P['state']; members: readonly P[]; more: GroupMore | null }
+export interface GroupMore<O extends OrderPlace = OrderPlace> { count: number; /** Leave these out of the small rings of afar, or they are told twice. */ orders: readonly O[]; /** Of the one highest in rank, and so is the colour. */ order: number; tone: string; hasLikely: boolean }
+export interface PlaceGroup<P extends GroupPlace, O extends OrderPlace = OrderPlace> extends Spot { state: P['state']; members: readonly P[]; more: GroupMore<O> | null }
 
 /**
  * The company's own places from afar, those that would lie on one another as one. Live places and those only on record never
  * share a disc: its number must not count what runs with what may not. The closest two join first. `apart` may let an app
  * keep some of them farther or closer; `orders` are the places with an order, own ones among them.
  */
-export function groupPlaces<P extends GroupPlace>(places: readonly P[], scale: number, { orders = [], apart = () => GROUP_PX }: { orders?: readonly OrderPlace[]; apart?: (a: readonly P[], b: readonly P[]) => number } = {}): PlaceGroup<P>[] {
-  const groups = (['record', 'live'] as const).flatMap((state) => joined(places.filter((p) => p.state === state), scale, apart).map((members) => ({ ...middleOf(members), state, members, more: null as GroupMore | null })));
+export function groupPlaces<P extends GroupPlace, O extends OrderPlace = OrderPlace>(places: readonly P[], scale: number, { orders = [], apart = () => GROUP_PX }: { orders?: readonly O[]; apart?: (a: readonly P[], b: readonly P[]) => number } = {}): PlaceGroup<P, O>[] {
+  const groups = (['record', 'live'] as const).flatMap((state) => joined(places.filter((p) => p.state === state), scale, apart).map((members) => ({ ...middleOf(members), state, members, more: null as GroupMore<O> | null })));
   for (const order of orders) {
     const [nearest] = groups.map((group) => ({ group, px: pixelsApart(group, order, scale) })).filter(({ px }) => px < GROUP_PX).sort((a, b) => a.px - b.px);
     if (!nearest) continue;
     const { more } = nearest.group;
     const { order: rank, tone } = more && more.order >= order.order ? more : order;
-    nearest.group.more = { count: (more?.count ?? 0) + 1, order: rank, tone, hasLikely: order.isLikely || (more?.hasLikely ?? false) };
+    const counted = [...(more?.orders ?? []), order];
+    nearest.group.more = { count: counted.length, orders: counted, order: rank, tone, hasLikely: order.isLikely || (more?.hasLikely ?? false) };
   }
   return groups;
 }
