@@ -56,6 +56,23 @@ const stack = resolveStack(registry, {
 
 CI 게이트(앱 쪽): 앱의 실제 프로필로 `resolveStack` 결과 스냅샷을 픽스처와 대조하고, 최종 스타일에 `validateStyleMin(style, registry, { platform, app, today })` 이 0건인지, 그리고 위반을 주입한 사본이 **빨강**인지 둘 다 검사한다.
 
+## 층의 그림 (v0.8.0)
+
+`src/icons.ts`. 한 표시가 네 가지를 말하고 서로 섞이지 않는다.
+
+| 보이는 것 | 뜻 | 어디에 |
+|---|---|---|
+| 그림의 모양 | 무엇인가 | `ICONS` |
+| 색 | 갈래: 전력, 가스·석유, 산업, 항만·바다, 통신·데이터, 그 밖 | `FAMILIES` |
+| 채움 | 단계: 채움, 반 채움, 테두리, 회색 테두리 | `stage` |
+| 바깥 고리 | 보는 회사와의 관계 | `relation.ts` |
+
+- 같은 그림을 이어받은 하위 층은 모서리의 작은 표시(`BADGES`)로 가른다.
+- 선은 생김새와 색이 함께 다르다(`ROUTES`). 점선은 단계의 말로 남겨 둔다. 지도에서는 선 위에 `buildPaint()`의 층을 `BUILD_ZOOM`부터 얹는다.
+- 목록과 범례는 `iconSvg()`/`routeSvg()`를 `ICON_VIEW`에, 지도는 `iconImage()`를 `iconImageId()`로 넣는다. 둘은 `iconParts()` 하나를 그린다.
+- 그림은 모두 이 저장소에서 새로 그렸다. 남의 아이콘은 없다.
+- `KINDS`의 표시는 앱이 옮겨 갈 때까지 남아 있다.
+
 ## 바탕 한 벌 (v0.3.0)
 
 앱마다 따로 정하던 "어느 줌에서 무엇을 그리나"를 `createBasemap` 하나가 정한다. 처음 여는 스타일과 켜 둔 지도의 전환이 같은 규칙에서 나온다.
