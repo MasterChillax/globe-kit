@@ -35,10 +35,11 @@ export const BASEMAP_IDS = {
  */
 export const PHOTO_BANDS = { farTileMaxzoom: 10, nearTileMinzoom: 11, fade: [10.6, 11.2] } as const;
 /**
- * In the automatic view the map is dark from afar and a photo from where a whole port fills it. The same zooms as the seam of
- * Esri's two products: the coarse far one never stands alone.
+ * In the automatic view the photo is whole from the first zoom on: sea, woods, sand and snow in their own colours on the globe the
+ * reader opens (owner, 2026-12-25; until v0.7.4 it was dark to z10.6). Whatever an app draws differently on a photo begins at the
+ * first of these two.
  */
-export const AUTO_FADE = PHOTO_BANDS.fade;
+export const AUTO_FADE = [0, 0] as const;
 /** V-World's own tiles change photo and season with zoom: one photo inland from z11, and the next one from z15. Next to
  * Esri it may only stand where it stays one product. */
 export const KOREA_FROM = { alone: 11, overEsri: 15 } as const;
@@ -200,7 +201,7 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
   const koreaFrom = (choice: BasemapChoice): number => (choice.view !== 'korea' && answers(choice) ? KOREA_FROM.overEsri : KOREA_FROM.alone);
   const fadeOf = (choice: BasemapChoice): ZoomRange => {
     const fade = choice.autoFade ?? AUTO_FADE;
-    if (!(fade[0] < fade[1])) throw new Error(`globe-kit: autoFade must rise from one zoom to a higher one: ${fade.join(', ')}`);
+    if (choice.autoFade && !(fade[0] < fade[1])) throw new Error(`globe-kit: autoFade must rise from one zoom to a higher one: ${fade.join(', ')}`);
     return fade;
   };
   const showsPhoto = (choice: BasemapChoice): boolean => choice.view === 'satellite' || choice.view === 'auto' || choice.view === 'korea';
@@ -241,12 +242,13 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
       const backdrop = (name: 'saturation' | 'brightnessMax'): unknown[] =>
         ['interpolate', ['linear'], ['zoom'], open, tone[name], whole, Math.min(tone[name], FAR_BACKDROP[name])];
       const from = isAuto ? fade[0] : 0;
-      // A layer below its minzoom asks for no tiles, so the automatic view spends none of the allowance from afar.
+      const isFading = isAuto && fade[1] > 0;
+      // A layer below its minzoom asks for no tiles, so an app with an autoFade spends none of the allowance from afar.
       put(esri.id, showsPhoto(choice) && answers(choice), [from, MAX_ZOOM], {
-        'raster-opacity': isAuto ? ramp(fade) : 1, 'raster-saturation': backdrop('saturation'), 'raster-brightness-max': backdrop('brightnessMax'),
+        'raster-opacity': isFading ? ramp(fade) : 1, 'raster-saturation': backdrop('saturation'), 'raster-brightness-max': backdrop('brightnessMax'),
       });
       put(BASEMAP_IDS.satelliteNear, showsPhoto(choice) && answers(choice), [Math.max(from, open), MAX_ZOOM], {
-        'raster-opacity': isAuto ? lowerRamp(fade, [open, whole]) : ramp([open, whole]), ...toned,
+        'raster-opacity': isFading ? lowerRamp(fade, [open, whole]) : ramp([open, whole]), ...toned,
       });
     }
     // V-World's terms forbid changing its content, so its photo is drawn as served, without a tone. It only comes in softly.
