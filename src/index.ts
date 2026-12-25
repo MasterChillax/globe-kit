@@ -30,7 +30,7 @@ export { addRelationImages, groupLayers, groupLook, pickedLayer, relationLayers 
 export type { GroupLook, MapLayer, PictureMap } from './relation-layers';
 export { CLOSE_PX, GROUP_PX, MOST_SPREAD, SPREAD_PX, groupPlaces, middleOf, pixelsApart, spreadRings } from './crowd';
 export type { Aside, GroupMore, GroupPlace, OrderPlace, PlaceGroup, Ringed, Spot } from './crowd';
-export { PIPE_LOOK, SCHEMATIC_SHARE, SHIP_AFAR, pipePaint, shipOpacity, shipShareAt } from './distance';
+export { PIPE_EDGE, PIPE_LOOK, SCHEMATIC_SHARE, SHIP_AFAR, pipePaint, shipOpacity, shipShareAt } from './distance';
 export type { PipePaint } from './distance';
 export { DAYLIGHT_SCHEME, darkFrom, loadDaylight } from './daylight';
 export type { DaylightLoader } from './daylight';

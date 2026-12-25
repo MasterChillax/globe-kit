@@ -1,5 +1,5 @@
 import type { LineKind } from './look';
-import { KINDS, LINE_EDGE, MARK_EDGE, STAGE_DASH, type Stage } from './look';
+import { KINDS, MARK_EDGE, STAGE_DASH, type Stage } from './look';
 
 /** How wide and how strong pipes and ships are drawn from afar and from near. One table for every map. */
 type Expr = unknown[];
@@ -11,6 +11,9 @@ export const PIPE_LOOK: Readonly<Record<'running' | 'ahead', PipeLook>> = {
   running: { width: [0.3, 0.6, 2.5], opacity: [0.22, 0.55] },
   ahead: { width: [0.8, 1.5, 3], opacity: [0.6, 0.95] },
 };
+/** The dark edge on each side, in pixels. Thinner than LINE_EDGE.photo: from afar there are thousands of pipes of 0.3 px, and
+ * their edges would darken the photo. */
+export const PIPE_EDGE = 0.8;
 /** A pipe drawn as a sketch and not along its route is this much fainter. */
 export const SCHEMATIC_SHARE = 0.4;
 
@@ -27,7 +30,7 @@ export function pipePaint(kind: Extract<LineKind, 'gasPipe' | 'oilPipe'>, stage:
   const strengths: Expr = ['interpolate', ['linear'], ['zoom'], ...OPACITY_ZOOMS.flatMap((zoom, i) => [zoom, strength(opacity[i]!)])];
   return {
     // A running pipe is translucent, so its edge lies beside it and not under it: under it the colour would turn dark.
-    edge: { 'line-color': MARK_EDGE, 'line-opacity': strengths, ...(stage === 'running' ? { 'line-gap-width': widths(), 'line-width': LINE_EDGE.photo } : { 'line-width': widths(2 * LINE_EDGE.photo) }) },
+    edge: { 'line-color': MARK_EDGE, 'line-opacity': strengths, ...(stage === 'running' ? { 'line-gap-width': widths(), 'line-width': PIPE_EDGE } : { 'line-width': widths(2 * PIPE_EDGE) }) },
     line: { 'line-color': tint ?? KINDS[kind].color, 'line-width': widths(), 'line-opacity': strengths, ...(dash && { 'line-dasharray': [...dash] }) },
   };
 }
