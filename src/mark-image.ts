@@ -1,3 +1,4 @@
+import type { RingStroke } from './relation';
 import { ALERT, GROUP_DISC, KINDS, MARK_BOX, MARK_CORE, MARK_EDGE, groupRadius, markPaint, type Kind, type Stage } from './look';
 
 /** Pictures for map.addImage(id, image, { pixelRatio: MARK_PIXEL_RATIO }), the same as markSvg() draws. For the browser. */
@@ -55,6 +56,46 @@ export function alertImage(): ImageData {
     }
   });
 }
+
+/** Strokes of relation.ts in a square box. */
+export function strokesImage(strokes: readonly RingStroke[], box: number): ImageData {
+  return drawn(box, (pen) => {
+    pen.lineJoin = 'round';
+    for (const { path, color, width, isFilled, isRound, opacity } of strokes) {
+      const shape = new Path2D(path);
+      pen.fillStyle = pen.strokeStyle = color;
+      pen.lineWidth = width;
+      pen.lineCap = isRound ? 'round' : 'butt';
+      pen.globalAlpha = opacity;
+      if (isFilled) pen.fill(shape);
+      if (width > 0) pen.stroke(shape);
+    }
+  });
+}
+
+/** How many orders lie under a disc, such as 「+2」, with a star before it where one of them is likely. */
+export function moreImage(text: string, color: string, hasLikely: boolean): ImageData {
+  return drawn(MORE_BOX, (pen) => {
+    pen.font = '700 11px sans-serif';
+    pen.textBaseline = 'middle';
+    pen.lineJoin = 'round';
+    pen.strokeStyle = MARK_EDGE;
+    pen.fillStyle = color;
+    const middle = MORE_BOX / 2;
+    const star = new Path2D(smallStar(6, middle));
+    pen.lineWidth = 2.4;
+    if (hasLikely) pen.stroke(star);
+    pen.lineWidth = 3.2;
+    pen.strokeText(text, hasLikely ? 12 : 2, middle + 0.5);
+    if (hasLikely) pen.fill(star);
+    pen.fillText(text, hasLikely ? 12 : 2, middle + 0.5);
+  });
+}
+const MORE_BOX = 30;
+const smallStar = (x: number, y: number): string => `M${Array.from({ length: 10 }, (_, i) => {
+  const [angle, radius] = [(i * Math.PI) / 5, i % 2 === 0 ? 4.6 : 1.9];
+  return `${(x + radius * Math.sin(angle)).toFixed(2)} ${(y - radius * Math.cos(angle)).toFixed(2)}`;
+}).join('L')}Z`;
 
 /** The disc of several places. Its number is text of the map's own, GROUP_DISC.text at GROUP_DISC.textSize. */
 export function groupImage(count: number, color: string = GROUP_DISC.color): ImageData {

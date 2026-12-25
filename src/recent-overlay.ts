@@ -23,7 +23,14 @@ export interface RecentState {
   /** Hand it on as `recent` of the BasemapChoice, so that the vector map gives way to the picture. */
   drawn: { layerMinzoom: number; layerMaxzoom: number } | null;
 }
-export interface RecentOptions { onChange: (state: RecentState) => void; tone?: PhotoTone; ports?: RecentPorts; today?: () => string }
+export interface RecentOptions {
+  onChange: (state: RecentState) => void;
+  tone?: PhotoTone;
+  /** The page has called `maplibregl.addProtocol(DAYLIGHT_SCHEME, loadDaylight)`. Without it the north is black in winter. */
+  hasDaylight?: boolean;
+  ports?: RecentPorts;
+  today?: () => string;
+}
 
 /** From this zoom the satellites that see 30 m draw; farther out one day of the whole Earth does. The registry says where. */
 export function nearPicturesFrom(recent: readonly RecentImagery[]): number {
@@ -35,7 +42,7 @@ const STEP_DEG = 0.25;
 const stepped = (degrees: number): number => Math.round(degrees / STEP_DEG) * STEP_DEG;
 
 /** Draws the latest picture of what is in view over the ground until it is stopped. `recent` comes from ResolvedStack.recent. */
-export function startRecent(map: RecentMap, recent: readonly RecentImagery[], { onChange, tone = 'muted', ports = browserPorts(), today = () => new Date().toISOString().slice(0, 10) }: RecentOptions): { stop(): void } {
+export function startRecent(map: RecentMap, recent: readonly RecentImagery[], { onChange, tone = 'muted', hasDaylight = false, ports = browserPorts(), today = () => new Date().toISOString().slice(0, 10) }: RecentOptions): { stop(): void } {
   const nearFrom = nearPicturesFrom(recent);
   let asked: string | null = null;
   let picture: { pick: RecentPick; key: string } | null = null;
@@ -56,7 +63,7 @@ export function startRecent(map: RecentMap, recent: readonly RecentImagery[], { 
     const key = `${pick.imagery.id} ${pick.date}`;
     if (picture?.key !== key) {
       clear();
-      const { source, layer } = recentLayer(pick, tone);
+      const { source, layer } = recentLayer(pick, tone, hasDaylight);
       const style = map.getStyle();
       map.addSource(RECENT_LAYER, source as never);
       map.addLayer(layer as never, (style && firstSymbolLayerId(style.layers)) ?? undefined);

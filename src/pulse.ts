@@ -32,6 +32,8 @@ const APART_PX = 12;
 /** On a map narrower than this the whole globe is small, and full waves would cover one another. */
 const NARROW_PX = 480;
 const DOT_PX = 5;
+/** Outside whatever stands at the place, the one ring of a reader who asked for less motion. */
+export const STILL_PX = 6;
 const RAD = Math.PI / 180;
 const WORLD_PX = 512;
 
@@ -107,7 +109,7 @@ void main() {
   float out_of_mark = max(0.0, r - v_from + ${DOT_PX}.0);
   float glow = exp(-out_of_mark * out_of_mark / (u_reach * 3.2)) * (0.36 + 0.1 * cos(fract(beats) * 6.28318));
   float moving = max(glow, wave(r, fract(beats)));
-  float still = ring(r, v_from + min(9.0, u_reach * 0.6), 4.0);
+  float still = ring(r, v_from + ${STILL_PX}.0, 3.0);
   // A mark bigger than a dot holds something to read.
   float clear = v_from > ${DOT_PX}.5 ? smoothstep(v_from - 1.0, v_from, r) : 1.0;
   float alpha = mix(moving, still, u_still) * u_strength * clear;
@@ -141,9 +143,10 @@ let made = 0;
 /**
  * With `isStill`, for a reader who asked for less motion, a thick ring stands round each place and nothing is drawn anew.
  * `under` is the layer the waves lie under, such as the discs with numbers: a wave of one place must not run over the number
- * of the next. Add that layer first; without it on the map the waves lie on top.
+ * of the next. Add that layer first; without it on the map the waves lie on top. `onSlow` is called once when the device is
+ * too slow and the waves turn into still rings: say so on the screen, or the map looks broken.
  */
-export function startPulse(map: PulseMap, isStill: boolean, { under }: { under?: string } = {}): Pulse {
+export function startPulse(map: PulseMap, isStill: boolean, { under, onSlow }: { under?: string; onSlow?: () => void } = {}): Pulse {
   const id = `std-pulse-${++made}`;
   const start = performance.now();
   const isSlow = paceWatch();
@@ -168,7 +171,9 @@ export function startPulse(map: PulseMap, isStill: boolean, { under }: { under?:
     },
     drawn: () => {
       drawnAt = performance.now();
-      if (!still && isSlow()) still = true;
+      if (still || !isSlow()) return;
+      still = true;
+      onSlow?.();
     },
   });
   const remove = (): void => {

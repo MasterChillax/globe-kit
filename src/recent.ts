@@ -1,5 +1,6 @@
 import type { Provider } from './types';
 import type { RasterSourceSpec } from './resolve-stack';
+import { darkFrom, daylightUrl } from './daylight';
 import { PHOTO_TONES, type PhotoTone } from './tone';
 
 /** Daily NASA imagery. The date is not in the registry: it is looked up, chosen for the place, and shown to the viewer. */
@@ -20,6 +21,8 @@ export interface RecentImagery {
   settleDays: number;
   /** 0 = every day covers every place. Otherwise a satellite returns after some days, and this many are searched. */
   lookbackDays: number;
+  /** The picture is black where the sun stood low (daylight.ts). */
+  blackInLowSun?: boolean;
 }
 
 export function recentImageryOf(p: Provider): RecentImagery {
@@ -125,11 +128,15 @@ export const RECENT_LAYER = 'std-recent';
 
 export interface RecentLayer { id: string; type: 'raster'; source: string; minzoom: number; maxzoom: number; paint: Record<string, number> }
 
-/** Source and layer for a pick, in the tone of the other photos. Put the layer under the style's first name, above the photo. */
-export function recentLayer({ imagery, date }: Pick<RecentPick, 'imagery' | 'date'>, tone: PhotoTone = 'muted'): { source: RasterSourceSpec; layer: RecentLayer } {
+/**
+ * Source and layer for a pick, in the tone of the other photos. Put the layer under the style's first name, above the photo.
+ * `hasDaylight`: the page has given loadDaylight() to the map, so the black of the low sun can be taken out.
+ */
+export function recentLayer({ imagery, date }: Pick<RecentPick, 'imagery' | 'date'>, tone: PhotoTone = 'muted', hasDaylight = false): { source: RasterSourceSpec; layer: RecentLayer } {
   const { saturation, brightnessMax } = PHOTO_TONES[tone];
+  const url = imagery.tiles.replace('{DATE}', date);
   return {
-    source: { type: 'raster', tiles: [imagery.tiles.replace('{DATE}', date)], tileSize: imagery.tileSize, maxzoom: imagery.maxzoom, attribution: imagery.attribution },
+    source: { type: 'raster', tiles: [hasDaylight && imagery.blackInLowSun ? daylightUrl(url) : url], tileSize: imagery.tileSize, maxzoom: imagery.maxzoom, attribution: imagery.attribution },
     layer: { id: RECENT_LAYER, type: 'raster', source: RECENT_LAYER, minzoom: imagery.layerMinzoom, maxzoom: imagery.layerMaxzoom, paint: { 'raster-saturation': saturation, 'raster-brightness-max': brightnessMax } },
   };
 }
@@ -138,5 +145,7 @@ export function recentLayer({ imagery, date }: Pick<RecentPick, 'imagery' | 'dat
 export function recentCaption({ imagery, date, cloudy }: RecentPick, zoom: number): string {
   if (zoom < imagery.layerMinzoom) return `${imagery.label}: 더 가까이 가면 보입니다(줌 ${imagery.layerMinzoom}부터)`;
   if (zoom >= imagery.layerMaxzoom) return `${imagery.label}: 더 멀어지면 보입니다(줌 ${imagery.layerMaxzoom}까지)`;
-  return `촬영 ${date} · ${imagery.label}${cloudy ? ' · 구름 많음' : ''}`;
+  const dark = imagery.blackInLowSun ? darkFrom(date) : null;
+  const without = dark ? ` · ${dark.side === 'north' ? '북위' : '남위'} ${dark.latitude}°쯤부터는 해가 낮아 사진 없음` : '';
+  return `촬영 ${date} · ${imagery.label}${cloudy ? ' · 구름 많음' : ''}${without}`;
 }

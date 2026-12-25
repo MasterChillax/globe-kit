@@ -48,7 +48,7 @@ export interface Provider {
   visibility?: 'visible' | 'none';
   encoding?: 'terrarium' | 'mapbox';
   /** Daily imagery only (role `recent`): the tile URL carries {DATE}, chosen by newestPicture(). */
-  recent?: { label: string; datesUrl: string; settleDays: number; lookbackDays: number };
+  recent?: { label: string; datesUrl: string; settleDays: number; lookbackDays: number; blackInLowSun?: boolean };
 }
 
 export interface Denied { host: string; reason: string }

@@ -203,7 +203,8 @@
         "label": "VIIRS(NOAA-20) 날마다, 전 지구",
         "datesUrl": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/GoogleMapsCompatible_Level9/all/{FROM}--{TO}.xml",
         "settleDays": 1,
-        "lookbackDays": 0
+        "lookbackDays": 0,
+        "blackInLowSun": true
       },
       "attribution": "NASA GIBS · VIIRS NOAA-20",
       "license": {
