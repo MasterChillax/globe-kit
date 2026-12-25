@@ -83,7 +83,7 @@ export const ICONS = {
   'internet-exchange': { label: '인터넷 교환소', family: 'data', body: `${disc(10, 10, 3)}${disc(3.9, 3.9, 2.3)}${disc(16.1, 3.9, 2.3)}${disc(3.9, 16.1, 2.3)}${disc(16.1, 16.1, 2.3)}`, lines: 'M3.9 3.9L16.1 16.1M16.1 3.9L3.9 16.1' },
   'cable-landing': { label: '케이블 상륙지', family: 'data', body: disc(5.6, 5.6, 3.6), lines: `M9 5.6H12.4C15 5.6 15 8 15 9.4V12.4${wave(1, 14.4, 6)}${wave(1, 18, 6)}`, half: 5.6 },
   // Land and what is told of a place
-  school: { label: '학교', family: 'other', body: 'M1.8 10H5.8V8.4L10 5.6L14.2 8.4V10H18.2V18H1.8ZM10 1.2H14.6V4H10Z', holes: `${box(8.7, 13, 2.6, 5)}${box(4, 12.2, 2, 2.2)}${box(14, 12.2, 2, 2.2)}`, lines: 'M10 1.6V6' },
+  school: { label: '학교', family: 'other', body: 'M10 3L19 7.4L10 11.8L1 7.4ZM4.4 10.8L10 13.6L15.6 10.8V14.8C13.6 17 6.4 17 4.4 14.8Z', lines: 'M17.8 8.4V15', half: 11 },
   site: { label: '후보지', family: 'other', body: 'M10 1.4A6.6 6.6 0 0 1 16.6 8C16.6 12.2 10 18.8 10 18.8S3.4 12.2 3.4 8A6.6 6.6 0 0 1 10 1.4Z', holes: disc(10, 8, 2.5) },
   flood: { label: '홍수', family: 'other', body: 'M10 1.6L17.4 7.8H15.4V11H4.6V7.8H2.6Z', lines: `${wave(1, 14.4, 6)}${wave(1, 18, 6)}`, half: 7 },
   score: { label: '점수', family: 'other', body: 'M3.4 3.4H7V1.4H13V3.4H16.6V18.4H3.4Z', holes: `M5.4 7.6L6.4 6.6L7.5 7.7L9.6 5.6L10.6 6.6L7.5 9.7ZM5.4 13.2L6.4 12.2L7.5 13.3L9.6 11.2L10.6 12.2L7.5 15.3Z${box(11.6, 7, 3.2, 1.5)}${box(11.6, 12.6, 3.2, 1.5)}` },
