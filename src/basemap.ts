@@ -48,6 +48,8 @@ const KOREA_FADE = 0.4;
 const FAR_BACKDROP = { saturation: -0.4, brightnessMax: 0.82 } as const;
 /** Road lines are styled for the dark map; at full strength they are thick dark stripes on a photo. */
 export const PHOTO_LINE_OPACITY = 0.35;
+/** The wider line under a road, which gives it an edge on the dark map. On a photo the two add up to a dark stripe again. */
+const isCasing = (layer: StyleLayer): boolean => /casing/.test(layer.id);
 const BUILDINGS_FROM = 14;
 const MAX_ZOOM = 24;
 const ESRI_SOURCE = 'arcgis-world-imagery';
@@ -260,7 +262,7 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
         const own = layer.paint?.['line-opacity'] ?? 1;
         // An expression cannot sit inside a zoom step, so a road with one of its own keeps it.
         if (typeof own !== 'number') continue;
-        const opacity = stepped(photos, own, Math.min(own, PHOTO_LINE_OPACITY));
+        const opacity = stepped(photos, own, isCasing(layer) ? 0 : Math.min(own, PHOTO_LINE_OPACITY));
         put(layer.id, (layer.layout?.visibility ?? 'visible') !== 'none', rangeOf(layer), { 'line-opacity': opacity });
       }
     }
