@@ -93,6 +93,12 @@ export const ICONS = {
   cooler: { label: '공랭식 열교환기', family: 'other', body: `${box(1.8, 6.6, 16.4, 5.6)}`, holes: `${box(4.4, 8, 11.2, 1)}${box(4.4, 10, 11.2, 1)}`, lines: 'M4 12.2V18.2M16 12.2V18.2M4.6 3.4H15.4M10 3.4V6.6' },
   radiator: { label: '라디에이터', family: 'other', body: `${box(1.8, 3, 3, 14)}${box(6.3, 3, 3, 14)}${box(10.8, 3, 3, 14)}${box(15.2, 3, 3, 14)}`, lines: 'M2 5.6H18M2 14.4H18' },
   'closed-loop': { label: '유기 매체 응축기', family: 'other', body: 'M12.6 .8L18.2 3.8L12.8 7ZM7.4 19.2L1.8 16.2L7.2 13ZM10 6.4C11.4 8.3 12.5 9.4 12.5 11A2.5 2.5 0 0 1 7.5 11C7.5 9.4 8.6 8.3 10 6.4Z', lines: 'M13 3.8A6.9 6.9 0 0 0 3.2 10.6M7 16.2A6.9 6.9 0 0 0 16.8 9.4' },
+  helmet: { label: '짓는 중', family: 'other', body: `M2.8 13A7.2 7.2 0 0 1 17.2 13ZM8.2 2.8H11.8V7H8.2Z${box(1, 14.4, 18, 3)}`, holes: `${box(6, 8.4, 1.3, 4.6)}${box(12.7, 8.4, 1.3, 4.6)}`, half: 13 },
+  plan: { label: '계획', family: 'other', body: 'M2.6 1.6H11L14.8 5.4V8.4L8.4 14.8V18.4H2.6ZM17 8.6L19.2 10.8L12.8 17.2L9.8 18.4L10.8 15Z', holes: `${box(5, 5.6, 5.2, 1.5)}${box(5, 9, 4.4, 1.5)}` },
+  part: { label: '일부', family: 'other', body: 'M8.8 3.2A7.8 7.8 0 1 0 16.8 11.2H8.8Z', lines: 'M12 1.8A6.4 6.4 0 0 1 18.2 8H12Z' },
+  nameless: { label: '이름 모름', family: 'other', body: `${box(1.4, 6, 17.2, 11.4)}${box(7.4, 2.2, 5.2, 3.8)}`, holes: `${disc(5.8, 11.8, 1.4)}${disc(10, 11.8, 1.4)}${disc(14.2, 11.8, 1.4)}` },
+  gavel: { label: '겨루기', family: 'other', body: `M8.2 1.6L14.4 7.8L10.6 11.6L4.4 5.4Z${box(1.6, 15.8, 10, 2.8)}`, lines: 'M12 9.2L18 15.2' },
+  kin: { label: '한 집안', family: 'other', body: `${box(6.8, 1.6, 6.4, 5.2)}${box(1.4, 13, 6.4, 5.2)}${box(12.2, 13, 6.4, 5.2)}`, lines: 'M10 6.8V10M4.6 13V10H15.4V13' },
   place: { label: '시설', family: 'other', body: disc(10, 10, 5) },
 } as const satisfies Record<string, Drawing>;
 export type Icon = keyof typeof ICONS;
@@ -113,6 +119,7 @@ export const BADGES = {
   home: 'M4 .6L7.8 4H6.6V7.2H1.4V4H.2Z',
   tool: 'M4.6 3L4.8 1.2A2.4 2.4 0 0 1 6.4 .8L5.8 2.2L7.2 1.6A2.5 2.5 0 0 1 4.4 4.8L2.2 7.4L.6 5.8L3.2 3.6Z',
   flag: 'M1.4 .6H2.6V1H7L5.8 2.8L7 4.6H2.6V7.4H1.4Z',
+  open: 'M4 .8A3.2 3.2 0 1 0 4 7.2A3.2 3.2 0 1 0 4 .8ZM4 2.6A1.4 1.4 0 1 1 4 5.4A1.4 1.4 0 1 1 4 2.6Z',
   link: 'M.6 4A2 2 0 0 1 4 2.6A2 2 0 1 1 4 5.4A2 2 0 0 1 .6 4Z',
 } as const;
 export type Badge = keyof typeof BADGES;
@@ -190,6 +197,9 @@ function plainParts(icon: Icon, { stage = 'running', badge, color: own }: Omit<I
 
 /** Room for a badge and the dark edge on every side of the box of 20. */
 export const ICON_MARGIN = 1.2;
+/** How large a picture stands in a list, in CSS pixels, and the least height of its line. The same in every app. */
+export const ICON_LIST_PX = 18;
+export const ICON_LINE_PX = 24;
 export const ICON_VIEW = `${-ICON_MARGIN} ${-ICON_MARGIN} ${MARK_BOX + 2 * ICON_MARGIN} ${MARK_BOX + 2 * ICON_MARGIN}`;
 function partSvg({ path, fill = 'none', stroke, width, from, shift }: IconPart): string {
   const drawn = `<path d="${path}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"` : ''}/>`;
