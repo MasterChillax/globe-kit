@@ -6,7 +6,8 @@ export const MARK_PIXEL_RATIO = 2;
 
 function drawn(size: number, draw: (pen: OffscreenCanvasRenderingContext2D) => void): ImageData {
   const side = Math.ceil(size * MARK_PIXEL_RATIO);
-  const pen = new OffscreenCanvas(side, side).getContext('2d');
+  // Every picture is read back at once. Without the hint the browser may draw it on the graphics card and wait for each one.
+  const pen = new OffscreenCanvas(side, side).getContext('2d', { willReadFrequently: true });
   if (!pen) throw new Error('globe-kit: this browser cannot draw a mark');
   pen.scale(MARK_PIXEL_RATIO, MARK_PIXEL_RATIO);
   draw(pen);

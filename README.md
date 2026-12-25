@@ -75,7 +75,7 @@ droppedNotes(stack);                                 // ['위성 사진: 키 없
 | `auto` | 멀리서는 `dark`, z10.6–11.2에서 사진으로(v0.6.0. 그전에는 11.5–12.5). 앱이 다르게 하려면 `autoFade: [11.5, 12.5]`처럼 고른다(v0.5.1). 길, 음영, 이름 색이 모두 이 값을 따른다. 멀리서는 사진 타일을 요청하지 않는다 |
 | `night` | z10까지 Black Marble, 그다음은 벡터 지도 |
 
-- **키를 먼저 묻는다**: `askPhotoKey(key)`가 `accepted`일 때 사진을 쓴다. `refused`면 `photoStopped: true`로 열고 `PHOTO_REFUSED_NOTE`를 보인다. 타일 창구(`ibasemaps-api`)는 키처럼 생긴 글자면 틀리거나 만료된 것에도 사진을 준다. 만료와 허용 주소는 그 앞의 스타일 창구(`basemapstyles-api`)가 가린다(2026-12-24 실측). 타일이 온다고 키가 정상인 것이 아니다. 타일 주소 자체는 Esri 문서가 스타일의 바탕 서비스로 적은 것이다(https://developers.arcgis.com/rest/basemap-styles/service-data/).
+- **키의 답을 기다리지 않는다**(v0.7.4): 지도를 먼저 만들고 `askPhotoKey(key)`의 답은 나중에 받는다. 답은 몇 초 걸릴 수 있고, `auto`의 첫 화면은 사진을 쓰지 않는다. `refused`가 오면 `photoStopped: true`로 바꾸고 `PHOTO_REFUSED_NOTE`를 보인다. 처음부터 사진으로 여는 화면만 답을 기다릴지 앱이 고른다. 타일 창구(`ibasemaps-api`)는 키처럼 생긴 글자면 틀리거나 만료된 것에도 사진을 준다. 만료와 허용 주소는 그 앞의 스타일 창구(`basemapstyles-api`)가 가린다(2026-12-24 실측). 타일이 온다고 키가 정상인 것이 아니다. 타일 주소 자체는 Esri 문서가 스타일의 바탕 서비스로 적은 것이다(https://developers.arcgis.com/rest/basemap-styles/service-data/).
 - **보는 도중에 멈추면**: `watchPhotos(map, () => ...)`가 한 번 알린다. `photoStopped: true`로 바꾸고 `PHOTO_STOPPED_NOTE`를 보인다. 키가 없을 때와 같은 지도가 된다.
 - **앱별 하루 사용량**: 앱마다 키가 따로면 Esri가 세어 준다. location.arcgis.com 로그인 → Usage → Developer credentials → 키 선택. 날짜별 장수와 CSV가 나온다. 무료 한도는 계정 하나의 합계다.
 - **키는 로그인 뒤에만**: Next의 `/_next/static` 조각은 앱 안의 로그인 검사(proxy matcher)에서 빠지는 일이 많다. 앞단에서 막지 않는 앱은 키를 번들에 넣지 말고 로그인 뒤 API로 내려준다.
