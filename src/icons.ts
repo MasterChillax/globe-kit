@@ -41,14 +41,14 @@ export const ICONS = {
   'combined-cycle': { label: '복합발전', family: 'power', body: 'M2 8.8L8.6 11.8V14.8L2 17.8ZM18 8.8L11.4 11.8V14.8L18 17.8Z', lines: `M8 13.3H12${steam(6.6, 1.8)}${steam(12.4, 1.8)}`, half: 13.3 },
   'gas-turbine': { label: '단순 가스터빈', family: 'power', body: 'M2 3.4L8.4 7.8V12.2L2 16.6ZM18 3.4L11.6 7.8V12.2L18 16.6Z', lines: 'M8 10H12' },
   engine: { label: '엔진', family: 'power', body: `${box(4.6, 1.8, 10.8, 6.8)}${disc(10, 15, 3.6)}`, holes: `${box(4.6, 4.2, 10.8, 1.3)}${disc(10, 15, 1.3)}`, lines: 'M10 8.6V11.6', half: 8.8 },
-  'steam-turbine': { label: '증기터빈 발전', family: 'power', body: `${turned(10, 12.2, 8, [[-13, 2.6], [-15, 6.4], [15, 6.4], [13, 2.6]])}${disc(10, 12.2, 2.2)}`, lines: 'M5.4 1.4q1.6 1.1 0 2.2M10 1.2q1.6 1.1 0 2.2M14.6 1.4q1.6 1.1 0 2.2', half: 12.2 },
+  'steam-turbine': { label: '증기터빈 발전', family: 'power', body: `${box(2.4, 9.7, 2.7, 4.6)}${box(6.4, 8.2, 2.7, 7.6)}${box(10.4, 6.6, 2.7, 10.8)}${box(14.4, 5.0, 2.7, 14)}${box(0.8, 11, 18.4, 2)}`, lines: `${steam(3.6, 1.4)}${steam(7.8, 0.8)}`, half: 12 },
   coal: { label: '석탄 발전', family: 'power', body: `M2 8.4H18L15.8 14H4.2ZM4 7L5.4 4L8 4.6L9.4 2L12.4 2.8L13.2 4.8L15.2 4.6L16 7Z${disc(6.6, 16.6, 1.9)}${disc(13.4, 16.6, 1.9)}`, half: 8 },
   oil: { label: '석유 발전', family: 'power', body: 'M4.8 2H15.2V6H16.4V8H15.2V12H16.4V14H15.2V18H4.8V14H3.6V12H4.8V8H3.6V6H4.8Z', holes: 'M10 5.6C11.6 8 12.8 9.4 12.8 11.2A2.8 2.8 0 0 1 7.2 11.2C7.2 9.4 8.4 8 10 5.6Z' },
   nuclear: { label: '원자력', family: 'power', body: `${sector(60)}${sector(180)}${sector(300)}${disc(10, 10, 1.9)}` },
   hydro: { label: '수력', family: 'power', body: 'M2.4 2.6H7.4L11.4 17.8H2.4Z', lines: `${wave(10.4, 8.4, 3)}${wave(12.4, 12.6, 2)}${wave(13.6, 16.8, 2)}` },
   wind: { label: '풍력', family: 'power', body: `${turned(10, 7.8, 3, [[70, 1], [16, 3.4], [2, 7.2], [-6, 7], [-50, 1.2]])}${disc(10, 7.8, 1.3)}`, lines: 'M10 9.4V18.4', half: 7.8 },
   solar: { label: '태양광', family: 'power', body: 'M4.8 3.4H9.3V7.6H3.7ZM10.7 3.4H15.2L16.3 7.6H10.7ZM3.4 9H9.3V13.4H2.2ZM10.7 9H16.6L17.8 13.4H10.7Z', lines: 'M10 13.4V17.6M6.4 17.8H13.6' },
-  'solar-thermal': { label: '태양열 발전', family: 'power', body: disc(10, 10, 4), lines: Array.from({ length: 8 }, (_, i) => `M${at(10, 10, i * 45, 6.3)}L${at(10, 10, i * 45, 8.8)}`).join('') },
+  'solar-thermal': { label: '태양열 발전', family: 'power', body: disc(10, 7.4, 3), lines: 'M10 1.2V2.2M4.8 3L5.6 3.8M15.2 3L14.4 3.8M1.6 9.6A8.6 8.6 0 0 0 18.4 9.6M10 15.6V18.8M5.6 18.8H14.4', half: 7.4 },
   biomass: { label: '바이오 발전', family: 'power', body: 'M17.4 2.4C8.4 2.4 3.4 6 3.4 11.4C3.4 14.6 5.8 16.6 8.8 16.6C14.8 16.6 17.4 10.6 17.4 2.4Z', holes: 'M5.8 14L12.6 6.4L13.7 7.4L7 15.2Z', lines: 'M2.6 18.2L5.4 15' },
   waste: { label: '폐기물 발전', family: 'power', body: 'M3 4.2H7.4V2H12.6V4.2H17V6.6H3ZM4.4 8H15.6L14.6 18H5.4Z', holes: `${box(7.2, 9.8, 1.5, 6.2)}${box(11.3, 9.8, 1.5, 6.2)}` },
   geothermal: { label: '지열 발전', family: 'power', body: `${box(1.4, 11, 6.2, 7.2)}${box(12.4, 11, 6.2, 7.2)}`, lines: `M10 18V12q-2 -1.7 0 -3.4t0 -3.4t0 -3.4${steam(4.8, 2.8)}${steam(15.2, 2.8)}`, half: 14.6 },
@@ -81,22 +81,22 @@ export const ICONS = {
   // Data
   'data-centre': { label: '데이터센터', family: 'data', body: `${box(2.6, 2.2, 14.8, 4.4)}${box(2.6, 7.8, 14.8, 4.4)}${box(2.6, 13.4, 14.8, 4.4)}`, holes: `${disc(14.2, 4.4, 1)}${disc(14.2, 10, 1)}${disc(14.2, 15.6, 1)}` },
   'internet-exchange': { label: '인터넷 교환소', family: 'data', body: `${disc(10, 10, 3)}${disc(3.9, 3.9, 2.3)}${disc(16.1, 3.9, 2.3)}${disc(3.9, 16.1, 2.3)}${disc(16.1, 16.1, 2.3)}`, lines: 'M3.9 3.9L16.1 16.1M16.1 3.9L3.9 16.1' },
-  'cable-landing': { label: '케이블 상륙지', family: 'data', body: disc(5.6, 5.6, 3.6), lines: `M9 5.6H12.4C15 5.6 15 8 15 9.4V12.4${wave(1, 14.4, 6)}${wave(1, 18, 6)}`, half: 5.6 },
+  'cable-landing': { label: '케이블 상륙지', family: 'data', body: 'M1 5.2L5.4 1.4L9.8 5.2V10.6H1Z', holes: box(4.2, 6.4, 2.4, 4.2), lines: `M9.8 8H14.6V12.4${wave(1, 14.2, 6)}${wave(1, 18, 6)}`, half: 6 },
   // Land and what is told of a place
   school: { label: '학교', family: 'other', body: 'M10 3L19 7.4L10 11.8L1 7.4ZM4.4 10.8L10 13.6L15.6 10.8V14.8C13.6 17 6.4 17 4.4 14.8Z', lines: 'M17.8 8.4V15', half: 11 },
-  site: { label: '후보지', family: 'other', body: 'M10 1.4A6.6 6.6 0 0 1 16.6 8C16.6 12.2 10 18.8 10 18.8S3.4 12.2 3.4 8A6.6 6.6 0 0 1 10 1.4Z', holes: disc(10, 8, 2.5) },
+  site: { label: '자리', family: 'other', body: 'M10 1.4A6.6 6.6 0 0 1 16.6 8C16.6 12.2 10 18.8 10 18.8S3.4 12.2 3.4 8A6.6 6.6 0 0 1 10 1.4Z', holes: disc(10, 8, 2.5) },
   flood: { label: '홍수', family: 'other', body: 'M10 1.6L17.4 7.8H15.4V11H4.6V7.8H2.6Z', lines: `${wave(1, 14.4, 6)}${wave(1, 18, 6)}`, half: 7 },
   score: { label: '점수', family: 'other', body: 'M3.4 3.4H7V1.4H13V3.4H16.6V18.4H3.4Z', holes: `M5.4 7.6L6.4 6.6L7.5 7.7L9.6 5.6L10.6 6.6L7.5 9.7ZM5.4 13.2L6.4 12.2L7.5 13.3L9.6 11.2L10.6 12.2L7.5 15.3Z${box(11.6, 7, 3.2, 1.5)}${box(11.6, 12.6, 3.2, 1.5)}` },
   fan: { label: '공기로 식힘', family: 'other', body: `${[0, 90, 180, 270].map(petal).join('')}${disc(10, 10, 1.7)}` },
   drop: { label: '물로 식힘', family: 'other', body: DROP },
-  condenser: { label: '공랭식 복수기', family: 'other', body: `M1.2 9.4L5.6 1.6L10 9.4L14.4 1.6L18.8 9.4V12H1.2Z`, holes: 'M5.6 4.9L7.8 9H3.4ZM14.4 4.9L16.6 9H12.2Z', lines: 'M3 12V18.4M10 12V18.4M17 12V18.4', half: 9 },
-  cooler: { label: '공랭식 열교환기', family: 'other', body: `${box(1.8, 6.6, 16.4, 5.6)}`, holes: `${box(4.4, 8, 11.2, 1)}${box(4.4, 10, 11.2, 1)}`, lines: 'M4 12.2V18.2M16 12.2V18.2M4.6 3.4H15.4M10 3.4V6.6' },
+  condenser: { label: '공랭식 복수기', family: 'other', body: 'M10 .8L18.8 13.2H15.6L10 5.4L4.4 13.2H1.2ZM10 16.4C7.6 14.6 3 14.6 2 16.8C3 19 7.6 19 10 17.2C12.4 19 17 19 18 16.8C17 14.6 12.4 14.6 10 16.4Z', lines: 'M10 9.4V13.6' },
+  cooler: { label: '공랭식 열교환기', family: 'other', body: 'M3 1.4H17A1.6 1.6 0 0 1 18.6 3V17A1.6 1.6 0 0 1 17 18.6H3A1.6 1.6 0 0 1 1.4 17V3A1.6 1.6 0 0 1 3 1.4Z', holes: 'M9.2 8.6C6.6 7.4 6.6 4 9.4 3.4C12 3.2 12.2 6 10.8 8.6ZM11.4 9.2C12.6 6.6 16 6.6 16.6 9.4C16.8 12 14 12.2 11.4 10.8ZM10.8 11.4C13.4 12.6 13.4 16 10.6 16.6C8 16.8 7.8 14 9.2 11.4ZM8.6 10.8C7.4 13.4 4 13.4 3.4 10.6C3.2 8 6 7.8 8.6 9.2Z' },
   radiator: { label: '라디에이터', family: 'other', body: `${box(1.8, 3, 3, 14)}${box(6.3, 3, 3, 14)}${box(10.8, 3, 3, 14)}${box(15.2, 3, 3, 14)}`, lines: 'M2 5.6H18M2 14.4H18' },
   'closed-loop': { label: '유기 매체 응축기', family: 'other', body: 'M12.6 .8L18.2 3.8L12.8 7ZM7.4 19.2L1.8 16.2L7.2 13ZM10 6.4C11.4 8.3 12.5 9.4 12.5 11A2.5 2.5 0 0 1 7.5 11C7.5 9.4 8.6 8.3 10 6.4Z', lines: 'M13 3.8A6.9 6.9 0 0 0 3.2 10.6M7 16.2A6.9 6.9 0 0 0 16.8 9.4' },
   helmet: { label: '짓는 중', family: 'other', body: `M2.8 13A7.2 7.2 0 0 1 17.2 13ZM8.2 2.8H11.8V7H8.2Z${box(1, 14.4, 18, 3)}`, holes: `${box(6, 8.4, 1.3, 4.6)}${box(12.7, 8.4, 1.3, 4.6)}`, half: 13 },
   plan: { label: '계획', family: 'other', body: 'M2.6 1.6H11L14.8 5.4V8.4L8.4 14.8V18.4H2.6ZM17 8.6L19.2 10.8L12.8 17.2L9.8 18.4L10.8 15Z', holes: `${box(5, 5.6, 5.2, 1.5)}${box(5, 9, 4.4, 1.5)}` },
   part: { label: '일부', family: 'other', body: 'M8.8 3.2A7.8 7.8 0 1 0 16.8 11.2H8.8Z', lines: 'M12 1.8A6.4 6.4 0 0 1 18.2 8H12Z' },
-  nameless: { label: '이름 모름', family: 'other', body: `${box(1.4, 6, 17.2, 11.4)}${box(7.4, 2.2, 5.2, 3.8)}`, holes: `${disc(5.8, 11.8, 1.4)}${disc(10, 11.8, 1.4)}${disc(14.2, 11.8, 1.4)}` },
+  nameless: { label: '이름 모름', family: 'other', body: disc(10, 10, 8.4), holes: `M6.3 8A3.7 3.7 0 1 1 11.9 11.1Q11.1 11.6 11.1 12.5H8.9Q8.9 10.5 10.4 9.5A1.7 1.7 0 1 0 8.4 8Z${box(8.9, 13.7, 2.2, 2.2)}` },
   gavel: { label: '겨루기', family: 'other', body: `M8.2 1.6L14.4 7.8L10.6 11.6L4.4 5.4Z${box(1.6, 15.8, 10, 2.8)}`, lines: 'M12 9.2L18 15.2' },
   kin: { label: '한 집안', family: 'other', body: `${box(6.8, 1.6, 6.4, 5.2)}${box(1.4, 13, 6.4, 5.2)}${box(12.2, 13, 6.4, 5.2)}`, lines: 'M10 6.8V10M4.6 13V10H15.4V13' },
   place: { label: '시설', family: 'other', body: disc(10, 10, 5) },
@@ -157,6 +157,8 @@ export interface IconPart { path: string; fill?: string; stroke?: string; width?
 const EDGE = 2.4;
 const STROKE = 1.9;
 const OUTLINE = 1.5;
+/** Under a hollow picture: over sand and concrete a thin outline needs more dark round it than a full shape. */
+const HOLLOW_EDGE = 5;
 const RESTING = '#878391';
 const CORNER = { at: 10, disc: 6, scale: 1.3 } as const;
 /** A ring in a picture leaves this much of it: 10 pixels of 16. */
@@ -184,7 +186,7 @@ function plainParts(icon: Icon, { stage = 'running', badge, color: own }: Omit<I
   const color = stage === 'resting' ? RESTING : own ?? FAMILIES[family].color;
   const isFull = stage === 'running';
   return [
-    { path: body, fill: MARK_EDGE, stroke: MARK_EDGE, width: EDGE + (isFull ? 0 : OUTLINE) },
+    { path: body, fill: MARK_EDGE, stroke: MARK_EDGE, width: isFull ? EDGE : HOLLOW_EDGE },
     ...(lines ? [{ path: lines, stroke: MARK_EDGE, width: STROKE + EDGE }, { path: lines, stroke: color, width: isFull ? STROKE : OUTLINE }] : []),
     ...(isFull ? [] : [{ path: body, fill: MARK_EDGE, stroke: color, width: OUTLINE }]),
     // What is cut out of the full picture is drawn in colour where the body is empty, so that it never loses what it says.
