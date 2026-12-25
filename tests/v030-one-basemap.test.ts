@@ -149,6 +149,12 @@ describe('what the vector map gives up', () => {
       }
     }
   });
+  test('the edge under a road goes on a photo: with the road on it the two would be a dark stripe again', () => {
+    const edged = createBasemap({ ...base, layers: base.layers.flatMap((l) => (l.id === 'highway' ? [{ ...l, id: 'highway_casing' }, l] : [l])) }, both);
+    expect(find(edged.states({ view: 'satellite' }), 'highway_casing')?.paint).toEqual({ 'line-opacity': 0 });
+    expect(find(edged.states({ view: 'auto' }), 'highway_casing')?.paint).toEqual({ 'line-opacity': ['step', ['zoom'], 0.9, 10.6, 0] });
+    expect(find(edged.states({ view: 'dark' }), 'highway_casing')?.paint).toEqual({ 'line-opacity': 0.9 });
+  });
   test('roads stay as a faint guide on a photo and come back whole on the dark map', () => {
     const basemap = createBasemap(base, both);
     expect(find(basemap.states({ view: 'satellite' }), 'highway')?.paint).toEqual({ 'line-opacity': 0.35 });
