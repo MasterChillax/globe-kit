@@ -8,7 +8,7 @@ import { MARK_BOX, MARK_EDGE, STAGE_DASH, type Stage } from './look';
 export const FAMILIES = {
   power: { label: '전력', color: '#f7f57f' },
   fuel: { label: '가스·석유', color: '#41aaf9' },
-  industry: { label: '산업', color: '#eabaff' },
+  industry: { label: '산업', color: '#dcb4ff' },
   sea: { label: '항만·바다', color: '#a0ebff' },
   data: { label: '통신·데이터', color: '#ff816b' },
   other: { label: '그 밖', color: '#c9c9c9' },
