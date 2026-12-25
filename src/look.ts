@@ -77,7 +77,8 @@ export const ALERT = { label: '끊김·경보', color: '#ff0033', ink: '#ffffff'
 const ALERT_INK = 'M10 5.6V10.6M10 13.6V13.7';
 export const alertSvg = (): string => `<path d="${CIRCLE}" fill="${ALERT.color}" stroke="${ALERT.edge}" stroke-width="2" transform="translate(10 10) scale(1.2) translate(-10 -10)"/><path d="${ALERT_INK}" fill="none" stroke="${ALERT.ink}" stroke-width="2.2" stroke-linecap="round"/>`;
 
-/** What the reader has picked: a ring round the mark, white because every colour already means a kind. */
+/** What the reader has picked: a ring round the mark, white because every colour already means a kind. On a map with the rings
+ * of relation.ts use pickedLayer() instead: there a white ring means something else. */
 export const PICKED_RING = { color: '#ffffff', edge: MARK_EDGE, width: 2, radius: 13 } as const;
 
 /** Several of the app's own places as one disc with their number. */
@@ -122,11 +123,24 @@ export const SEA_MARKS = { shipyard: { label: '조선소', color: '#ffb5e0' }, a
 /** Rising and falling, good and bad. Good is as green as the main colour, so it never stands without its arrow, sign or word. */
 export const STATUS_COLORS = { good: '#4ade80', warn: '#e0af68', bad: '#f7768e' } as const;
 
+/** The dark ground under the marks: quiet, so that whatever stands on it is what one sees first. For the app's own vector style. */
+export const GROUND = { land: '#1a2438', water: '#0a101d', road: '#2b3853' } as const;
+/** What a filter leaves out, where the reader asks to see it all the same. */
+export const FAINT = 0.12;
+/** To what the reader has picked, for freeCamera().go(). */
+export const MOVE_MS = 900;
+/** Main routes at sea, drawn as a sketch: a thin line in a wide faint band. Widths at the zooms 1 and 8. */
+export const SEA_LANE = { color: '#cdd6f4', line: { width: [1, 2.5], opacity: 0.6 }, band: { width: [5, 14], opacity: 0.1 } } as const;
+/** Gas compressor stations are the mark of gas, but smaller, as there are many: sizes at the zooms 4.5, 6 and 10. */
+export const COMPRESSOR_SIZE = [0.4, 0.5, 0.85] as const;
+/** Ships that carry no cargo: the grey of what one need not look at. */
+export const OTHER_SHIP_COLOR = KINDS.unknown.color;
+
 export interface LegendRow { id: string; label: string; /** The inside of an <svg viewBox="0 0 20 20">. */ svg: string }
-/** The rows of a legend for what is on the map, always in the order of the table. */
-export function legendRows(shown: Iterable<Kind>): LegendRow[] {
+/** The rows of a legend for what is on the map, always in the order of the table. `words` are the app's own names for them. */
+export function legendRows(shown: Iterable<Kind>, words: Partial<Record<Kind, string>> = {}): LegendRow[] {
   const wanted = new Set(shown);
-  return KIND_IDS.filter((id) => wanted.has(id)).map((id) => ({ id, label: KINDS[id].label, svg: markSvg(id) }));
+  return KIND_IDS.filter((id) => wanted.has(id)).map((id) => ({ id, label: words[id] ?? KINDS[id].label, svg: markSvg(id) }));
 }
 /** Put it into the legend whenever an alert can be on the map. */
 export const alertRow = (): LegendRow => ({ id: 'alert', label: ALERT.label, svg: alertSvg() });

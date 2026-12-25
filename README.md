@@ -131,6 +131,38 @@ legendRows(['gas', 'own']); // 언제나 표의 차례로: 주인공, 가스
 - **앱의 도표 색도 같은 자로 잰다**: `expect(closeColours({ 매출: '#…', 영업이익: '#…' })).toEqual([])`. 기준은 보통 눈 15, 색각 이상 셋에서 8이다.
 - 색은 골라잡은 것이 아니라 셈한 것이다. 값을 바꾸면 `tests/look.test.ts`가 가까워진 짝을 말해 준다.
 
+## 고리: 한 곳이 우리에게 무엇인가 (v0.7.0)
+가운데 기호는 그곳이 무엇인지, 둘레의 고리는 우리와 어떤 사이인지를 말한다. 앱은 사이만 넘기고(`PlaceRelation`), 그림은 모두 여기서 나온다. 고리의 이름과 설명 글은 앱이 정한다.
+
+```ts
+addRelationImages(map);                                     // 한 번. 바탕을 바꾼 뒤에도 다시 부른다
+const look = placeLook({ own: 'live', others: ['coming'], isLikely: true }); // 피처의 properties로 넣는다
+const { ground, rings, far } = relationLayers('places');    // ground → 앱의 기호 → rings 차례로 쌓는다. far는 줌 4.5보다 멀 때
+const groups = groupPlaces(ownPlaces, scale, { orders });   // 멀리서: 36px 안의 우리 자리를 원반 하나로
+groupLayers('groups');  pickedLayer('picked');              // groups의 properties는 groupLook(group)
+const moved = spreadRings(ringed, scale);                   // 가까이서 24px 안에 겹친 고리를 34px로 벌린다(여섯 개까지)
+const pulse = startPulse(map, isStill, { under: ground.id, onSlow: () => {} });
+pulse.show(liveSpots(places));                              // 물결은 가장 바깥 고리의 밖에서 떠난다
+ringRows({ own: '…', coming: '…' });                       // 범례. 낱말은 앱의 것
+```
+
+| `Ring` | 뜻 | 모습 |
+|---|---|---|
+| `own` / `record` | 우리 자리: 지금 있다고 확인됨 / 기록만 있음 | 초록 굵은 고리와 물결 / 초록 가는 고리. 멀리서는 속이 찬 원반 / 빈 원반과 수 |
+| `tender` | 지금 열려 있음 | 노랑 실선 |
+| `pending` | 닫혔고 결과를 모름 | 노랑 점 |
+| `coming` | 앞으로 생김 | 흰빛 점선 |
+| `rival` | 다른 회사 | 자홍 가는 고리 |
+
+- **한 곳의 고리는 하나, 초록이 있으면 그 밖에 하나 더.** 여럿이면 `tender` > `coming` > `pending` > `rival`. 밀린 것은 앱의 카드가 말한다.
+- **구석의 딱지도 하나**: 경보 > 찬 별(`isLikely`, 고리도 굵어진다) > 빈 별(`isReach`). 고리가 `coming` 같은 것이고 다른 회사도 있으면 왼쪽 위에 자홍 점이 붙는다.
+- 말이 안 되는 짝(우리 자리에 별, 고리 없는 경보)은 `placeLook`이 던진다.
+- **고른 곳은 꺾쇠**(`pickedLayer`)다. 이 고리들이 있는 지도에서 흰 고리(`PICKED_RING`)는 `coming`과 헷갈린다.
+- **배와 `coming`은 둘 다 흰빛이다.** 고리 안의 어두운 원판(`ground`)이 배를 가린다. 빼지 않는다.
+- **물결이 느린 기기에서 멈추면** `onSlow`가 한 번 불린다. 화면에 알린다.
+- `scale`은 지구본에서 `지도 줌 + log2(1 / cos(가운데 위도))`다.
+- 견본: `pnpm specimen <폴더>`. 판을 내기 전에 눈으로 본다. 앱의 낱말이 들어오면 `tests/no-app-words.test.ts`가 막는다.
+
 ## 보기 목록과 최근 위성 (v0.6.0)
 바탕은 어느 앱에서나 같은 이름, 같은 차례다: 자동(처음), 위성 사진, 한국 상세, 어두운 지도, 야간 영상. 「최근 위성 겹치기」는 바탕이 아니라 그 위에 따로 켜는 것이다. 앱은 이름을 적지 않고 `VIEWS`를 그대로 그린다.
 
@@ -139,13 +171,32 @@ const why = viewBlocked(stack, id, bounds); // null이면 고를 수 있다. 아
 VIEWS.map(({ id, label, hint }) => …);      // 고를 수 없는 단추는 없애지 않고 흐리게 두고 까닭을 적는다. moveend마다 다시 묻는다
 RECENT_SWITCH.label;
 
+maplibregl.addProtocol(DAYLIGHT_SCHEME, loadDaylight);     // 페이지에서 한 번. 아래 hasDaylight와 짝이다(v0.7.0)
 const recent = startRecent(map, stack.recent, {
+  hasDaylight: true,
   onChange: ({ caption, drawn }) => {                       // caption은 지도 구석에: 「촬영 2026-12-21 · …」, 찾는 중, 없음, 읽지 못함
     applyBasemap(map, basemap.states({ view, recent: drawn })); // 벡터 지도가 사진에 자리를 내준다
   },
 });
 recent.stop();
 ```
+
+- **겨울의 북쪽은 사진이 없다**(v0.7.0): NASA는 해가 낮은 곳을 검은색으로 채워 준다. 12월에는 북위 56°쯤부터, 6월에는 남위 53°쯤부터다(극야보다 훨씬 넓다). `loadDaylight`가 그 검은 곳만 비워서 아래 지도가 보이게 하고, 설명 글이 어디부터 사진이 없는지 말한다. NASA의 투명 배경(WMS)도 검은색으로 오므로 쓰지 않는다. `addProtocol`을 부르지 않은 채 `hasDaylight: true`를 주면 타일이 오지 않는다.
+
+## 사진을 찍은 날 (v0.7.0)
+```ts
+const dates = startPhotoDate(map, { onChange: (caption) => {} }); // 지도 구석에: 「위성 사진 촬영 2025-12-22 · Vantor」, 「위성 사진: 찍은 날 모름」
+dates.stop();                                                       // 위성 사진을 그리는 동안에만 켠다
+```
+화면 가운데의 사진이다. Esri가 곳마다 적어 둔 날을 키 없이 묻고, 타일은 받지 않는다. 지도가 멈춘 뒤 약 2km마다 한 번만 묻는다. 타일 단계 11까지는 날짜 없는 합성이라 묻지 않고 「모름」이라고 적는다.
+
+## 멀리서 옅게: 관과 배 (v0.7.0)
+```ts
+const { edge, line } = pipePaint('gasPipe', 'building', { schematic: 'schematic' }); // 굵기와 진하기가 줌을 따른다. 어림으로 그린 관은 0.4배
+shipOpacity(0.9, ['==', ['get', 'kept'], true]);   // 줌 2.5 이하에서 0.4배, 줌 6부터 그대로. 조건에 맞는 배는 늘 그대로
+shipShareAt(map.getZoom());                        // 지도가 직접 그리지 않는 층에 쓸 숫자
+```
+운영 중인 관은 수가 많아 옅고, 건설 중이거나 제안된 관은 짙다. `edge`는 사진 위에서만 켠다. 값은 `PIPE_LOOK`과 `SHIP_AFAR` 한 곳이다.
 
 ## 지구본의 자리: 패널을 뺀 빈 곳의 가운데 (v0.5.0)
 ```ts
