@@ -1,7 +1,7 @@
 import type { Provider } from './types';
 import type { RasterSourceSpec } from './resolve-stack';
 import { darkFrom, daylightUrl } from './daylight';
-import { PHOTO_TONES, type PhotoTone } from './tone';
+import { DEFAULT_TONE, PHOTO_TONES, type PhotoTone } from './tone';
 
 /** Daily NASA imagery. The date is not in the registry: it is looked up, chosen for the place, and shown to the viewer. */
 export interface RecentImagery {
@@ -132,7 +132,7 @@ export interface RecentLayer { id: string; type: 'raster'; source: string; minzo
  * Source and layer for a pick, in the tone of the other photos. Put the layer under the style's first name, above the photo.
  * `hasDaylight`: the page has given loadDaylight() to the map, so the black of the low sun can be taken out.
  */
-export function recentLayer({ imagery, date }: Pick<RecentPick, 'imagery' | 'date'>, tone: PhotoTone = 'muted', hasDaylight = false): { source: RasterSourceSpec; layer: RecentLayer } {
+export function recentLayer({ imagery, date }: Pick<RecentPick, 'imagery' | 'date'>, tone: PhotoTone = DEFAULT_TONE, hasDaylight = false): { source: RasterSourceSpec; layer: RecentLayer } {
   const { saturation, brightnessMax } = PHOTO_TONES[tone];
   const url = imagery.tiles.replace('{DATE}', date);
   return {

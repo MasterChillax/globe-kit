@@ -25,7 +25,8 @@ export interface PlaceGroup<P extends GroupPlace, O extends OrderPlace = OrderPl
 
 /**
  * The company's own places from afar, those that would lie on one another as one. Live places and those only on record never
- * share a disc: its number must not count what runs with what may not. The closest two join first. `apart` may let an app
+ * share a disc: its number must not count what runs with what may not. Where the two lie on one another they are set side by
+ * side, so the place of a group is where its disc stands. The closest two join first. `apart` may let an app
  * keep some of them farther or closer; `orders` are the places with an order, own ones among them.
  */
 export function groupPlaces<P extends GroupPlace, O extends OrderPlace = OrderPlace>(places: readonly P[], scale: number, { orders = [], apart = () => GROUP_PX }: { orders?: readonly O[]; apart?: (a: readonly P[], b: readonly P[]) => number } = {}): PlaceGroup<P, O>[] {
@@ -38,7 +39,31 @@ export function groupPlaces<P extends GroupPlace, O extends OrderPlace = OrderPl
     const counted = [...(more?.orders ?? []), order];
     nearest.group.more = { count: counted.length, orders: counted, order: rank, tone, hasLikely: order.isLikely || (more?.hasLikely ?? false) };
   }
+  setClear(groups, scale, apart);
   return groups;
+}
+
+/** Enough for a crowd to come to rest; two discs need one round. */
+const MOST_ROUNDS = 60;
+/** Moves discs of a different state off one another, half the way each, and keeps those of the same state as far apart as joining left them. */
+function setClear<P extends GroupPlace, O extends OrderPlace>(groups: readonly PlaceGroup<P, O>[], scale: number, apart: (a: readonly P[], b: readonly P[]) => number): void {
+  const px = pxPerDegree(scale);
+  for (let round = 0, isMoving = true; isMoving && round < MOST_ROUNDS; round += 1) {
+    isMoving = false;
+    groups.forEach((a, i) => groups.slice(i + 1).forEach((b) => {
+      const needed = a.state === b.state ? apart(a.members, b.members) : GROUP_PX;
+      const distance = pixelsApart(a, b, scale);
+      if (distance >= needed) return;
+      isMoving = true;
+      // At the very same place they part to the west and the east.
+      const [east, north] = distance === 0 ? [1, 0] : [(eastOf(b, a) * px) / distance, ((b.lat - a.lat) * px) / distance];
+      const half = (needed + 0.5 - distance) / 2 / px;
+      for (const [group, way] of [[a, -1], [b, 1]] as const) {
+        group.lon += (way * east * half) / Math.cos(group.lat * RAD);
+        group.lat += way * north * half;
+      }
+    }));
+  }
 }
 
 function joined<P extends Spot>(places: readonly P[], scale: number, apart: (a: readonly P[], b: readonly P[]) => number): P[][] {

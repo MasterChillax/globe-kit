@@ -18,7 +18,7 @@ export { RECENT_LAYER, browserPorts, datesFrom, newestPicture, readPicture, rece
 export type { RecentImagery, RecentLayer, RecentPick, RecentPorts } from './recent';
 export { LABEL_PREFERENCE, HANGUL_NAME, SEA_NAME_PAINT_DARK, labelTextField, localizeLabels, readableNames, readsName, seaNameLayerFrom } from './labels';
 export type { LayerLike, SymbolLayerSpec, Expression } from './labels';
-export { PHOTO_TONES } from './tone';
+export { DEFAULT_TONE, PHOTO_TONES } from './tone';
 export type { PhotoTone } from './tone';
 export { BLINDNESSES, COLOUR_LIMITS, closeColours, colourDistance, contrast } from './colour-check';
 export type { Blindness, CloseColours } from './colour-check';

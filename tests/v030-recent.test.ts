@@ -61,8 +61,8 @@ describe('daily imagery', () => {
   });
   test('the picture has the tone of the other photos and stays off the zooms where the pass has holes', () => {
     const pick = { imagery: s30, date: '2026-12-17' };
-    expect(recentLayer(pick).layer).toMatchObject({ minzoom: 11, maxzoom: 14, paint: { 'raster-saturation': PHOTO_TONES.muted.saturation, 'raster-brightness-max': PHOTO_TONES.muted.brightnessMax } });
-    expect(recentLayer(pick, 'full').layer.paint).toEqual({ 'raster-saturation': 0, 'raster-brightness-max': 1 });
+    expect(recentLayer(pick).layer).toMatchObject({ minzoom: 11, maxzoom: 14, paint: { 'raster-saturation': 0, 'raster-brightness-max': 1 } });
+    expect(recentLayer(pick, 'muted').layer.paint).toEqual({ 'raster-saturation': PHOTO_TONES.muted.saturation, 'raster-brightness-max': PHOTO_TONES.muted.brightnessMax });
   });
   test('the lint still catches a daily layer drawn past its last zoom', () => {
     const { source, layer } = recentLayer({ imagery: viirs, date: '2026-12-22' });

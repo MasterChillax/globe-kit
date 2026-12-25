@@ -1,6 +1,6 @@
 import { firstSymbolLayerId } from './anchors';
 import { browserPorts, newestPicture, recentCaption, recentLayer, RECENT_LAYER, type RecentImagery, type RecentPick, type RecentPorts } from './recent';
-import type { PhotoTone } from './tone';
+import { DEFAULT_TONE, type PhotoTone } from './tone';
 
 /** The part of a MapLibre map the daily pictures need. */
 export interface RecentMap {
@@ -42,7 +42,7 @@ const STEP_DEG = 0.25;
 const stepped = (degrees: number): number => Math.round(degrees / STEP_DEG) * STEP_DEG;
 
 /** Draws the latest picture of what is in view over the ground until it is stopped. `recent` comes from ResolvedStack.recent. */
-export function startRecent(map: RecentMap, recent: readonly RecentImagery[], { onChange, tone = 'muted', hasDaylight = false, ports = browserPorts(), today = () => new Date().toISOString().slice(0, 10) }: RecentOptions): { stop(): void } {
+export function startRecent(map: RecentMap, recent: readonly RecentImagery[], { onChange, tone = DEFAULT_TONE, hasDaylight = false, ports = browserPorts(), today = () => new Date().toISOString().slice(0, 10) }: RecentOptions): { stop(): void } {
   const nearFrom = nearPicturesFrom(recent);
   let asked: string | null = null;
   let picture: { pick: RecentPick; key: string } | null = null;

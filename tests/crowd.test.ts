@@ -17,6 +17,24 @@ describe('groups', () => {
     expect(groups.reduce((sum, { members }) => sum + members.length, 0)).toBe(30);
     for (const [i, one] of groups.entries()) for (const other of groups.slice(i + 1)) expect(pixelsApart(one, other, SCALE)).toBeGreaterThanOrEqual(GROUP_PX - 1e-6);
   });
+  test('a live and a recorded disc on the same place stand side by side, their numbers apart', () => {
+    for (const east of [0, 12]) {
+      const groups = groupPlaces([own('live', 0), own('live', 1), own('record', east)], SCALE);
+      expect(groups.map(({ state, members }) => [state, members.length]).sort()).toEqual([['live', 2], ['record', 1]]);
+      const [one, other] = groups as [typeof groups[0], typeof groups[0]];
+      expect(pixelsApart(one, other, SCALE)).toBeGreaterThanOrEqual(GROUP_PX);
+      expect(pixelsApart(one, other, SCALE)).toBeLessThan(GROUP_PX + 1);
+    }
+  });
+  test('discs of both states come clear of all others in a crowd, also far north', () => {
+    const crowd = Array.from({ length: 40 }, (_, i) => ({ state: i % 3 ? 'live' as const : 'record' as const, ...at((i * 37) % 210, (i * 53) % 130, 60, 10) }));
+    const groups = groupPlaces(crowd, SCALE);
+    for (const [i, one] of groups.entries()) for (const other of groups.slice(i + 1)) expect(pixelsApart(one, other, SCALE)).toBeGreaterThanOrEqual(GROUP_PX - 1);
+  });
+  test('a disc that stands clear stays where its places are', () => {
+    const groups = groupPlaces([own('live', 0), own('record', GROUP_PX + 1)], SCALE);
+    expect(groups.find(({ state }) => state === 'live')).toMatchObject(at(0, 0));
+  });
   test('count the orders under them, in the colour of the highest, whichever comes first', () => {
     const order = (east: number, rank: number, tone: string, isLikely = false): OrderPlace => ({ ...at(east, 0), order: rank, tone, isLikely });
     const orders = [order(10, 2, '#cccccc', true), order(-20, 4, '#ffcc00'), order(300, 5, '#ff0000')];
