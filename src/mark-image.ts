@@ -46,8 +46,8 @@ export function iconImage(icon: Icon, look: IconLook = {}): ImageData {
     for (const { path, fill, stroke, width = 0, from, shift } of iconParts(icon, look)) {
       const shape = new Path2D(path);
       pen.save();
-      if (from !== undefined) { pen.beginPath(); pen.rect(0, from, MARK_BOX, MARK_BOX - from); pen.clip(); }
       if (shift) { pen.translate(shift[0], shift[1]); pen.scale(shift[2], shift[2]); }
+      if (from !== undefined) { pen.beginPath(); pen.rect(0, from, MARK_BOX, MARK_BOX - from); pen.clip(); }
       if (fill) { pen.fillStyle = fill; pen.fill(shape); }
       if (stroke) { pen.lineWidth = width; pen.strokeStyle = stroke; pen.stroke(shape); }
       pen.restore();

@@ -41,8 +41,8 @@ export const ICONS = {
   'combined-cycle': { label: '복합발전', family: 'power', body: 'M2 8.8L8.6 11.8V14.8L2 17.8ZM18 8.8L11.4 11.8V14.8L18 17.8Z', lines: `M8 13.3H12${steam(6.6, 1.8)}${steam(12.4, 1.8)}`, half: 13.3 },
   'gas-turbine': { label: '단순 가스터빈', family: 'power', body: 'M2 3.4L8.4 7.8V12.2L2 16.6ZM18 3.4L11.6 7.8V12.2L18 16.6Z', lines: 'M8 10H12' },
   engine: { label: '엔진', family: 'power', body: `${box(4.6, 1.8, 10.8, 6.8)}${disc(10, 15, 3.6)}`, holes: `${box(4.6, 4.2, 10.8, 1.3)}${disc(10, 15, 1.3)}`, lines: 'M10 8.6V11.6', half: 8.8 },
-  'steam-turbine': { label: '증기터빈 발전', family: 'power', body: 'M2.4 11.6L17.6 8.6V18.4L2.4 15.6Z', lines: `${steam(5.6, 2.6)}${steam(9.6, 1.8)}`, half: 13 },
-  coal: { label: '석탄 발전', family: 'power', body: `M2 8H18L15.8 14H4.2ZM4 6.8A2.6 2.6 0 0 1 8 4.4A3 3 0 0 1 13 4.2A2.6 2.6 0 0 1 16 6.8Z${disc(6.6, 16.6, 1.9)}${disc(13.4, 16.6, 1.9)}`, half: 8 },
+  'steam-turbine': { label: '증기터빈 발전', family: 'power', body: `${turned(10, 12.2, 8, [[-13, 2.6], [-15, 6.4], [15, 6.4], [13, 2.6]])}${disc(10, 12.2, 2.2)}`, lines: 'M5.4 1.4q1.6 1.1 0 2.2M10 1.2q1.6 1.1 0 2.2M14.6 1.4q1.6 1.1 0 2.2', half: 12.2 },
+  coal: { label: '석탄 발전', family: 'power', body: `M2 8.4H18L15.8 14H4.2ZM4 7L5.4 4L8 4.6L9.4 2L12.4 2.8L13.2 4.8L15.2 4.6L16 7Z${disc(6.6, 16.6, 1.9)}${disc(13.4, 16.6, 1.9)}`, half: 8 },
   oil: { label: '석유 발전', family: 'power', body: 'M4.8 2H15.2V6H16.4V8H15.2V12H16.4V14H15.2V18H4.8V14H3.6V12H4.8V8H3.6V6H4.8Z', holes: 'M10 5.6C11.6 8 12.8 9.4 12.8 11.2A2.8 2.8 0 0 1 7.2 11.2C7.2 9.4 8.4 8 10 5.6Z' },
   nuclear: { label: '원자력', family: 'power', body: `${sector(60)}${sector(180)}${sector(300)}${disc(10, 10, 1.9)}` },
   hydro: { label: '수력', family: 'power', body: 'M2.4 2.6H7.4L11.4 17.8H2.4Z', lines: `${wave(10.4, 8.4, 3)}${wave(12.4, 12.6, 2)}${wave(13.6, 16.8, 2)}` },
@@ -51,7 +51,7 @@ export const ICONS = {
   'solar-thermal': { label: '태양열 발전', family: 'power', body: disc(10, 10, 4), lines: Array.from({ length: 8 }, (_, i) => `M${at(10, 10, i * 45, 6.3)}L${at(10, 10, i * 45, 8.8)}`).join('') },
   biomass: { label: '바이오 발전', family: 'power', body: 'M17.4 2.4C8.4 2.4 3.4 6 3.4 11.4C3.4 14.6 5.8 16.6 8.8 16.6C14.8 16.6 17.4 10.6 17.4 2.4Z', holes: 'M5.8 14L12.6 6.4L13.7 7.4L7 15.2Z', lines: 'M2.6 18.2L5.4 15' },
   waste: { label: '폐기물 발전', family: 'power', body: 'M3 4.2H7.4V2H12.6V4.2H17V6.6H3ZM4.4 8H15.6L14.6 18H5.4Z', holes: `${box(7.2, 9.8, 1.5, 6.2)}${box(11.3, 9.8, 1.5, 6.2)}` },
-  geothermal: { label: '지열 발전', family: 'power', body: 'M3.2 8.4C.6 14 4.6 18.2 10 18.2S19.4 14 16.8 8.4L14.6 9.4C16.2 13.4 13.8 15.9 10 15.9S3.8 13.4 5.4 9.4Z', lines: `${steam(6.8, 5.2)}M10 2.4q2 1.7 0 3.4t0 3.4t0 3.4${steam(13.2, 5.2)}` },
+  geothermal: { label: '지열 발전', family: 'power', body: `${box(1.4, 11, 6.2, 7.2)}${box(12.4, 11, 6.2, 7.2)}`, lines: `M10 18V12q-2 -1.7 0 -3.4t0 -3.4t0 -3.4${steam(4.8, 2.8)}${steam(15.2, 2.8)}`, half: 14.6 },
   substation: { label: '변전소', family: 'power', body: 'M10 1.8L18 8.2V17.8H2V8.2Z', holes: 'M11.4 5.8L6.4 12H9.4L8.4 16.4L13.8 10H10.7Z' },
   // Gas and oil
   'lng-terminal': { label: 'LNG 터미널', family: 'fuel', body: 'M2.6 8.4C2.6 4.4 5.8 2.4 10 2.4S17.4 4.4 17.4 8.4ZM2.6 9.8H17.4V17.8H2.6Z' },
@@ -61,7 +61,7 @@ export const ICONS = {
   refinery: { label: '정유', family: 'fuel', body: 'M2.4 9.4A1.9 1.9 0 0 1 6.2 9.4V18H2.4ZM7.8 4.4A2.2 2.2 0 0 1 12.2 4.4V18H7.8ZM14 11.4H17.4V18H14ZM15.8 4C16.2 6 17.8 6.6 17.8 8.4A2.1 2.1 0 0 1 13.6 8.4C13.6 6.6 15.4 6 15.8 4Z', holes: `${box(7.8, 6.8, 4.4, 1.2)}${box(7.8, 11, 4.4, 1.2)}` },
   'oil-field': { label: '유전·가스전', family: 'fuel', body: `M4.6 2.2C1.6 3.4 .8 7 2 10.4L5 9.4L5.4 7.4L15 5.2V11.2H18.6V2.4L6 4.6Z`, lines: 'M10.4 6.6L6.6 17.4M10.4 6.6L14.2 17.4M2.8 10V17.4M1.4 18H17.6', half: 6 },
   'oil-platform': { label: '해상 유전·가스', family: 'fuel', body: `M8.8 1.4H11.2L13.4 7.4H6.6Z${box(2.4, 7.8, 15.2, 3)}`, lines: `M5 10.8V15M10 10.8V15M15 10.8V15${wave(1, 17.8, 6)}`, half: 7.6 },
-  'coal-terminal': { label: '석탄 터미널', family: 'fuel', body: `M2 8H18L15.8 14H4.2ZM4 6.8A2.6 2.6 0 0 1 8 4.4A3 3 0 0 1 13 4.2A2.6 2.6 0 0 1 16 6.8Z`, lines: wave(1, 17.4, 6), half: 7.4 },
+  'coal-terminal': { label: '석탄 터미널', family: 'fuel', body: `M3 6.4H17L15.2 10.4H4.8ZM4.8 5.2L6 2.8L8.2 3.2L9.6 1.2L12 1.8L12.8 3.4L14.4 3.2L15.2 5.2Z${disc(7, 12.6, 1.5)}${disc(13, 12.6, 1.5)}`, lines: wave(1, 17.6, 6), half: 6 },
   // Industry
   factory: { label: '산업단지', family: 'industry', body: 'M2 17.8V7.2L6.6 10.2V7.2L11.2 10.2V7.2L13.8 9V2.2H17.8V17.8Z', holes: `${box(4.6, 12.6, 2.4, 2.4)}${box(8.8, 12.6, 2.4, 2.4)}${box(13, 12.6, 2.4, 2.4)}` },
   petrochemical: { label: '석유화학', family: 'industry', body: 'M7 1.8H13V4H12.2V7.8L17.4 16.2A1.2 1.2 0 0 1 16.4 18H3.6A1.2 1.2 0 0 1 2.6 16.2L7.8 7.8V4H7Z', holes: 'M8 10.4H12L13 12H7Z' },
@@ -74,10 +74,10 @@ export const ICONS = {
   port: { label: '항만', family: 'sea', body: 'M10 1.2A2.9 2.9 0 0 1 11.3 6.7V7.6H14.2V9.8H11.3V15.2C12.9 14.9 14.2 14.1 15 13L13.4 12.1L18 9.6V15L16.7 14.2C15.2 16.7 12.7 18.2 10 18.6C7.3 18.2 4.8 16.7 3.3 14.2L2 15V9.6L6.6 12.1L5 13C5.8 14.1 7.1 14.9 8.7 15.2V9.8H5.8V7.6H8.7V6.7A2.9 2.9 0 0 1 10 1.2Z', holes: disc(10, 4, 1.2) },
   'port-terminal': { label: '항만 터미널', family: 'sea', body: `${box(1.4, 4.6, 17.2, 2.4)}${box(10.6, 7, 2.2, 11)}${box(16, 7, 2.2, 11)}${box(2, 10.4, 6.6, 4)}`, lines: 'M5.3 7V10.4M11.6 4.6L14 1.6L17 4.6', half: 7 },
   containers: { label: '컨테이너 기항', family: 'sea', body: `${box(1.6, 10.8, 7.8, 6.4)}${box(10.6, 10.8, 7.8, 6.4)}${box(6, 3.2, 8, 6.4)}`, holes: `${box(3.9, 12.4, 1, 3.2)}${box(6.1, 12.4, 1, 3.2)}${box(12.9, 12.4, 1, 3.2)}${box(15.1, 12.4, 1, 3.2)}${box(8.4, 4.8, 1, 3.2)}${box(10.6, 4.8, 1, 3.2)}` },
-  shipyard: { label: '조선소', family: 'sea', body: `M1.4 1.8H18.6V4.2H1.4ZM1.4 4.2H3.4V18.2H1.4ZM16.6 4.2H18.6V18.2H16.6ZM4.8 11H15.2L13.4 16.4H6.6Z${box(8.4, 8, 3.2, 3)}`, lines: 'M10 4.2V7', half: 11 },
+  shipyard: { label: '조선소', family: 'sea', body: 'M1.2 9.6H5.4V7.4H9V9.6H18.8L15.6 15.4H4.2ZM12.6 5.4L12.9 2.8A3.3 3.3 0 0 1 15.4 1L14.6 3.2L16 4L17.8 2.4A3.3 3.3 0 0 1 14.8 6.6L12.6 8.4H10.4V7.4Z', lines: 'M6 15.4V18.4M10 15.4V18.4M14 15.4V18.4M3 18.6H17', half: 9.6 },
   /** Seen from above with the bow up, so that a map can turn it to its course. */
-  ship: { label: '배', family: 'sea', body: 'M10 1C13 4 14.4 6.8 14.4 10V18.4H5.6V10C5.6 6.8 7 4 10 1Z', holes: box(7.6, 13.2, 4.8, 2.8) },
-  boat: { label: '그 밖의 배', family: 'other', body: 'M10 4.6C12.4 6.6 13.4 8.4 13.4 10.6C13.4 13 12.4 14.6 11.4 15.8H8.6C7.6 14.6 6.6 13 6.6 10.6C6.6 8.4 7.6 6.6 10 4.6Z' },
+  ship: { label: '배', family: 'sea', body: 'M10 .8C12.8 3 14.6 5.6 14.6 8.4V18.6H5.4V8.4C5.4 5.6 7.2 3 10 .8Z', holes: `${box(7.2, 7, 5.6, 1.6)}${box(7.2, 10, 5.6, 1.6)}${box(7.2, 14.4, 5.6, 2.4)}` },
+  boat: { label: '그 밖의 배', family: 'other', body: 'M9.2 1.4V11H2.8ZM10.8 4.4L16.4 11H10.8ZM1.8 12.6H18.2L15.4 17.8H4.6Z', half: 12 },
   // Data
   'data-centre': { label: '데이터센터', family: 'data', body: `${box(2.6, 2.2, 14.8, 4.4)}${box(2.6, 7.8, 14.8, 4.4)}${box(2.6, 13.4, 14.8, 4.4)}`, holes: `${disc(14.2, 4.4, 1)}${disc(14.2, 10, 1)}${disc(14.2, 15.6, 1)}` },
   'internet-exchange': { label: '인터넷 교환소', family: 'data', body: `${disc(10, 10, 3)}${disc(3.9, 3.9, 2.3)}${disc(16.1, 3.9, 2.3)}${disc(3.9, 16.1, 2.3)}${disc(16.1, 16.1, 2.3)}`, lines: 'M3.9 3.9L16.1 16.1M16.1 3.9L3.9 16.1' },
@@ -86,13 +86,13 @@ export const ICONS = {
   school: { label: '학교', family: 'other', body: 'M1.8 10H5.8V8.4L10 5.6L14.2 8.4V10H18.2V18H1.8ZM10 1.2H14.6V4H10Z', holes: `${box(8.7, 13, 2.6, 5)}${box(4, 12.2, 2, 2.2)}${box(14, 12.2, 2, 2.2)}`, lines: 'M10 1.6V6' },
   site: { label: '후보지', family: 'other', body: 'M10 1.4A6.6 6.6 0 0 1 16.6 8C16.6 12.2 10 18.8 10 18.8S3.4 12.2 3.4 8A6.6 6.6 0 0 1 10 1.4Z', holes: disc(10, 8, 2.5) },
   flood: { label: '홍수', family: 'other', body: 'M10 1.6L17.4 7.8H15.4V11H4.6V7.8H2.6Z', lines: `${wave(1, 14.4, 6)}${wave(1, 18, 6)}`, half: 7 },
-  score: { label: '점수', family: 'other', body: 'M1.6 14.6A8.4 8.4 0 0 1 18.4 14.6H14.8A4.8 4.8 0 0 0 5.2 14.6Z', lines: 'M10 14.4L13.6 7.6', half: 11 },
+  score: { label: '점수', family: 'other', body: 'M3.4 3.4H7V1.4H13V3.4H16.6V18.4H3.4Z', holes: `M5.4 7.6L6.4 6.6L7.5 7.7L9.6 5.6L10.6 6.6L7.5 9.7ZM5.4 13.2L6.4 12.2L7.5 13.3L9.6 11.2L10.6 12.2L7.5 15.3Z${box(11.6, 7, 3.2, 1.5)}${box(11.6, 12.6, 3.2, 1.5)}` },
   fan: { label: '공기로 식힘', family: 'other', body: `${[0, 90, 180, 270].map(petal).join('')}${disc(10, 10, 1.7)}` },
   drop: { label: '물로 식힘', family: 'other', body: DROP },
-  condenser: { label: '공랭식 복수기', family: 'other', body: `M10 1.6L18.4 13H14.4L10 6.8L5.6 13H1.6Z${box(3.6, 15, 12.8, 2.8)}` },
+  condenser: { label: '공랭식 복수기', family: 'other', body: `M1.2 9.4L5.6 1.6L10 9.4L14.4 1.6L18.8 9.4V12H1.2Z`, holes: 'M5.6 4.9L7.8 9H3.4ZM14.4 4.9L16.6 9H12.2Z', lines: 'M3 12V18.4M10 12V18.4M17 12V18.4', half: 9 },
   cooler: { label: '공랭식 열교환기', family: 'other', body: `${box(1.8, 6.6, 16.4, 5.6)}`, holes: `${box(4.4, 8, 11.2, 1)}${box(4.4, 10, 11.2, 1)}`, lines: 'M4 12.2V18.2M16 12.2V18.2M4.6 3.4H15.4M10 3.4V6.6' },
   radiator: { label: '라디에이터', family: 'other', body: `${box(1.8, 3, 3, 14)}${box(6.3, 3, 3, 14)}${box(10.8, 3, 3, 14)}${box(15.2, 3, 3, 14)}`, lines: 'M2 5.6H18M2 14.4H18' },
-  'closed-loop': { label: '유기 매체 응축기', family: 'other', body: 'M12.6 1.4L18.4 4.6L12.8 8.2ZM7.4 18.6L1.6 15.4L7.2 11.8Z', lines: 'M13 4.7A5.9 5.9 0 0 0 4.4 11M7 15.3A5.9 5.9 0 0 0 15.6 9' },
+  'closed-loop': { label: '유기 매체 응축기', family: 'other', body: 'M12.6 .8L18.2 3.8L12.8 7ZM7.4 19.2L1.8 16.2L7.2 13ZM10 6.4C11.4 8.3 12.5 9.4 12.5 11A2.5 2.5 0 0 1 7.5 11C7.5 9.4 8.6 8.3 10 6.4Z', lines: 'M13 3.8A6.9 6.9 0 0 0 3.2 10.6M7 16.2A6.9 6.9 0 0 0 16.8 9.4' },
   place: { label: '시설', family: 'other', body: disc(10, 10, 5) },
 } as const satisfies Record<string, Drawing>;
 export type Icon = keyof typeof ICONS;
@@ -143,7 +143,7 @@ export function buildPaint(route: Route, color: string = ROUTES[route].color): {
   }
 }
 
-export interface IconLook { stage?: Stage; badge?: Badge; /** In place of the colour of the branch, where a colour tells something else for the moment. */ color?: string }
+export interface IconLook { stage?: Stage; badge?: Badge; /** In place of the colour of the branch, where a colour tells something else for the moment. */ color?: string; /** The colour of a ring round it, where the ring has to come with the picture: in a list, or on a map with thousands of them. */ ring?: string }
 /** One stroke or area of a picture. Of a layer with `from`, only what lies below that height is drawn. */
 export interface IconPart { path: string; fill?: string; stroke?: string; width?: number; from?: number; shift?: readonly [number, number, number] }
 
@@ -151,13 +151,28 @@ const EDGE = 2.4;
 const STROKE = 1.9;
 const OUTLINE = 1.5;
 const RESTING = '#878391';
-const CORNER = { at: 11.4, disc: 5, scale: 1.05 } as const;
+const CORNER = { at: 10, disc: 6, scale: 1.3 } as const;
+/** A ring in a picture leaves this much of it: 10 pixels of 16. */
+const RINGED = { scale: 0.64, radius: 10, width: 1.7 } as const;
 const badgeParts = (badge: Badge, fill: string): IconPart[] => [
   { path: disc(CORNER.at + 4 * CORNER.scale, CORNER.at + 4 * CORNER.scale, CORNER.disc), fill: MARK_EDGE },
   { path: BADGES[badge], fill, shift: [CORNER.at, CORNER.at, CORNER.scale] },
 ];
 /** What the map, the list and the legend all draw, from the bottom up. */
-export function iconParts(icon: Icon, { stage = 'running', badge, color: own }: IconLook = {}): IconPart[] {
+export function iconParts(icon: Icon, { ring, ...look }: IconLook = {}): IconPart[] {
+  if (ring === undefined) return plainParts(icon, look);
+  const { scale, radius, width } = RINGED;
+  const aside = (MARK_BOX / 2) * (1 - scale);
+  const circle = disc(MARK_BOX / 2, MARK_BOX / 2, radius);
+  return [
+    { path: circle, fill: MARK_EDGE },
+    { path: circle, stroke: ring, width },
+    // The badge keeps its size: inside the ring nobody could read it.
+    ...plainParts(icon, look, false).map((part) => ({ ...part, shift: [aside, aside, scale] as const })),
+    ...(look.badge ? badgeParts(look.badge, look.stage === 'resting' ? RESTING : '#ffffff') : []),
+  ];
+}
+function plainParts(icon: Icon, { stage = 'running', badge, color: own }: Omit<IconLook, 'ring'>, isBadged = true): IconPart[] {
   const { body, holes, lines, family, half = MARK_BOX / 2 } = ICONS[icon] as Drawing;
   const color = stage === 'resting' ? RESTING : own ?? FAMILIES[family].color;
   const isFull = stage === 'running';
@@ -169,7 +184,7 @@ export function iconParts(icon: Icon, { stage = 'running', badge, color: own }: 
     ...(holes && !isFull ? [{ path: holes, fill: color }] : []),
     ...(isFull ? [{ path: body, fill: color }] : stage === 'building' ? [{ path: body, fill: color, from: half }] : []),
     ...(holes && isFull ? [{ path: holes, fill: MARK_EDGE }] : holes && stage === 'building' ? [{ path: holes, fill: MARK_EDGE, from: half }] : []),
-    ...(badge ? badgeParts(badge, stage === 'resting' ? RESTING : '#ffffff') : []),
+    ...(badge && isBadged ? badgeParts(badge, stage === 'resting' ? RESTING : '#ffffff') : []),
   ];
 }
 
@@ -177,30 +192,34 @@ export function iconParts(icon: Icon, { stage = 'running', badge, color: own }: 
 export const ICON_MARGIN = 1.2;
 export const ICON_VIEW = `${-ICON_MARGIN} ${-ICON_MARGIN} ${MARK_BOX + 2 * ICON_MARGIN} ${MARK_BOX + 2 * ICON_MARGIN}`;
 function partSvg({ path, fill = 'none', stroke, width, from, shift }: IconPart): string {
-  const drawn = `<path d="${path}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"` : ''}${shift ? ` transform="translate(${shift[0]} ${shift[1]}) scale(${shift[2]})"` : ''}/>`;
+  const drawn = `<path d="${path}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"` : ''}/>`;
   // An inner <svg> cuts off what lies outside it, without an id that two pictures on one page would share.
-  return from === undefined ? drawn : `<svg x="0" y="${from}" width="${MARK_BOX}" height="${MARK_BOX - from}" viewBox="0 ${from} ${MARK_BOX} ${MARK_BOX - from}">${drawn}</svg>`;
+  const cut = from === undefined ? drawn : `<svg x="0" y="${from}" width="${MARK_BOX}" height="${MARK_BOX - from}" viewBox="0 ${from} ${MARK_BOX} ${MARK_BOX - from}">${drawn}</svg>`;
+  return shift ? `<g transform="translate(${shift[0]} ${shift[1]}) scale(${shift[2]})">${cut}</g>` : cut;
 }
 /** The inside of an <svg viewBox={ICON_VIEW}>. */
 export const iconSvg = (icon: Icon, look: IconLook = {}): string => iconParts(icon, look).map(partSvg).join('');
 /** Never the bare name: map styles bring pictures of their own, and hasImage() would find those. */
-export const iconImageId = (icon: Icon, { stage = 'running', badge, color }: IconLook = {}): string => ['std-icon', icon, stage, badge ?? '', color ?? ''].join('/');
+export const iconImageId = (icon: Icon, { stage = 'running', badge, color, ring }: IconLook = {}): string => ['std-icon', icon, stage, badge ?? '', color ?? '', ring ?? ''].join('/');
 
 /** Classes of one kind of line, the lowest 1: so many strokes stand across it. */
 export type Rank = 1 | 2 | 3 | 4;
+/** Where no class is meant: the tower that carries the line. */
+const TOWER = 'M10 1.6L5.4 18.4M10 1.6L14.6 18.4M4.4 6.4H15.6M7.4 11.4H12.6M8 11.4L13.6 17.6M12 11.4L6.4 17.6';
 const TICKS: Readonly<Record<Rank, readonly number[]>> = { 1: [10], 2: [6.5, 13.5], 3: [3.7, 10, 16.3], 4: [2.5, 7.5, 12.5, 17.5] };
 /** The sample of a line for a list, in ICON_VIEW as the pictures. */
-export function routeSvg(route: Route, stage: Stage = 'running', { rank = 3, badge }: { rank?: Rank; badge?: Badge } = {}): string {
+export function routeSvg(route: Route, stage: Stage = 'running', { rank, badge }: { rank?: Rank | undefined; badge?: Badge | undefined } = {}): string {
   const { build, color: own } = ROUTES[route];
   const color = stage === 'resting' ? RESTING : own;
   const dash = STAGE_DASH[stage];
   const line = (stroke: string, width: number, more = '', path = 'M-1 10H21'): string => `<path d="${path}" fill="none" stroke="${stroke}" stroke-width="${width}"${more}/>`;
   const broken = dash ? ` stroke-dasharray="${dash.map((n) => +(n * 1.8).toFixed(2)).join(' ')}"` : '';
-  const strokes = TICKS[rank].map((x) => `M${x} 5V15`).join('');
+  const strokes = rank === undefined ? TOWER : TICKS[rank].map((x) => `M${x} 5V15`).join('');
+  const wire = rank === undefined ? 'M-1 6.4H21' : undefined;
   const drawn = ((): string => {
     switch (build) {
       case 'double': return line(MARK_EDGE, 9.4) + line(color, 7, broken) + line(MARK_EDGE, 2.6);
-      case 'ticks': return line(MARK_EDGE, 4.6) + line(MARK_EDGE, 4, '', strokes) + line(color, 2, broken) + line(color, 2, '', strokes);
+      case 'ticks': return line(MARK_EDGE, 4.6, '', wire) + line(MARK_EDGE, 4, '', strokes) + line(color, 2, broken, wire) + line(color, rank === undefined ? 1.6 : 2, '', strokes);
       case 'beads': return line(MARK_EDGE, 4.6) + line(color, 2, broken) + [3.6, 10, 16.4].map((x) => `<circle cx="${x}" cy="10" r="2.7" fill="${color}" stroke="${MARK_EDGE}" stroke-width="1"/>`).join('');
       case 'arrows': return line(MARK_EDGE, 4.6) + line(color, 1.8, broken) + ['M4 5.4L10 10L4 14.6Z', 'M12 5.4L18 10L12 14.6Z'].map((d) => `<path d="${d}" fill="${color}" stroke="${MARK_EDGE}" stroke-width="1"/>`).join('');
       case 'band': return `<path d="M-1 10H21" fill="none" stroke="${color}" stroke-width="11" stroke-opacity=".28"/>${line(color, 1.6, broken)}`;

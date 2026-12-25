@@ -44,8 +44,14 @@ describe('pictures', () => {
       for (const [, x, y] of path.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) expect(Math.min(+x!, +y!) >= 0 && Math.max(+x!, +y!) <= 20, `${id} ${x} ${y}`).toBe(true);
     }
   });
+  test('a ring goes round the picture and keeps its stage and its badge', () => {
+    const ringed = (stage: 'running' | 'building') => iconSvg('ship', { stage, badge: 'pause', ring: MAIN_COLOR });
+    expect(ringed('running')).toContain(`stroke="${MAIN_COLOR}"`);
+    expect(ringed('running')).not.toBe(ringed('building'));
+    expect(ringed('running')).not.toBe(iconSvg('ship', { ring: MAIN_COLOR }));
+  });
   test('two looks never share the name of an image, which no map style brings', () => {
-    const names = ICON_IDS.flatMap((id) => [...STAGE_IDS.map((stage) => iconImageId(id, { stage })), ...BADGE_IDS.map((badge) => iconImageId(id, { badge })), iconImageId(id, { color: MAIN_COLOR })]);
+    const names = ICON_IDS.flatMap((id) => [...STAGE_IDS.map((stage) => iconImageId(id, { stage })), ...BADGE_IDS.map((badge) => iconImageId(id, { badge })), iconImageId(id, { color: MAIN_COLOR }), iconImageId(id, { ring: MAIN_COLOR })]);
     expect(new Set(names).size).toBe(names.length);
     for (const name of names) expect(name).toMatch(/^std-icon\//);
   });
@@ -58,7 +64,7 @@ describe('lines', () => {
   });
   test('each stage and each rank has a sample of its own', () => {
     for (const id of routes) expect(new Set(STAGE_IDS.map((stage) => routeSvg(id, stage))).size, id).toBe(STAGE_IDS.length);
-    expect(new Set(([1, 2, 3, 4] as const).map((rank) => routeSvg('power-line', 'running', { rank }))).size).toBe(4);
+    expect(new Set(([undefined, 1, 2, 3, 4] as const).map((rank) => routeSvg('power-line', 'running', { rank }))).size).toBe(5);
   });
   test('ticks and beads are dashes of a second layer, a plain line needs none', () => {
     expect(buildPaint('power-line')?.paint).toHaveProperty('line-dasharray');
