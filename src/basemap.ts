@@ -1,7 +1,7 @@
 import { firstSymbolLayerId } from './anchors';
 import type { DropReason, RasterLayerSpec, RasterSourceSpec, ResolvedStack } from './resolve-stack';
 import type { Role } from './types';
-import { PHOTO_TONES, type PhotoTone } from './tone';
+import { DEFAULT_TONE, PHOTO_TONES, type PhotoTone } from './tone';
 
 /**
  * One basemap for every app: which imagery is drawn at which zoom, under which tone, and what the vector map gives
@@ -219,7 +219,7 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
 
   const states = (choice: BasemapChoice): LayerState[] => {
     const photos = photoZooms(choice);
-    const tone = PHOTO_TONES[choice.tone ?? 'muted'];
+    const tone = PHOTO_TONES[choice.tone ?? DEFAULT_TONE];
     const isAuto = choice.view === 'auto';
     const out: LayerState[] = [];
     const put = (id: string, isOn: boolean, [minzoom, maxzoom]: ZoomRange, paint: Record<string, unknown> = {}): void => {

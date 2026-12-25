@@ -79,7 +79,7 @@ droppedNotes(stack);                                 // ['위성 사진: 키 없
 - **보는 도중에 멈추면**: `watchPhotos(map, () => ...)`가 한 번 알린다. `photoStopped: true`로 바꾸고 `PHOTO_STOPPED_NOTE`를 보인다. 키가 없을 때와 같은 지도가 된다.
 - **앱별 하루 사용량**: 앱마다 키가 따로면 Esri가 세어 준다. location.arcgis.com 로그인 → Usage → Developer credentials → 키 선택. 날짜별 장수와 CSV가 나온다. 무료 한도는 계정 하나의 합계다.
 - **키는 로그인 뒤에만**: Next의 `/_next/static` 조각은 앱 안의 로그인 검사(proxy matcher)에서 빠지는 일이 많다. 앞단에서 막지 않는 앱은 키를 번들에 넣지 말고 로그인 뒤 API로 내려준다.
-- **사진 톤** `tone`: `muted`(기본, 앱의 점과 글자가 읽히게) / `full`. 값은 `PHOTO_TONES` 한 곳. 밝은 사막에서도 흰 이름의 대비가 4.6이 되게 잰 값이다. 청록·빨강 점은 사막에서 1.5 밑이라 앱이 어두운 테두리를 둘러야 한다.
+- **사진 톤** `tone`: `full`(기본, 받은 그대로. v0.7.2부터) / `muted`(밝기 62%, 채도 -0.3). 값은 `PHOTO_TONES`, 기본은 `DEFAULT_TONE` 한 곳이다. **원본 밝기의 밝은 모래와 구름 위에서는 테두리 없는 흰 글자가 묻힌다.** 이름과 점에 어두운 테두리를 두른다. `readableNames`의 이름은 테두리가 없으니, 그것만 쓰는 앱은 화면을 보고 테두리를 더하거나 `muted`를 준다.
 - **이음매**: Esri는 z10까지와 z11부터가 다른 사진이다. 소스를 나눠 서로의 타일로 빈자리를 채우지 않는다.
 - **앱의 이름과 선**: `basemap.overPhoto(choice, { map: 색, photo: 색 })`가 사진이 있는 줌에서만 다른 값을 주는 식을 준다.
 - **바다의 음영(v0.3.2)**: 높이 자료에는 바다 밑도 있어 음영을 그리면 바다가 육지처럼 보인다. 지도의 물 면(`std-relief-water-*`)을 음영 위에 한 번 더 그려 해안선에서 끝낸다. 높이 0으로 자르지 않으므로 사해나 네덜란드처럼 바다보다 낮은 육지의 음영은 남는다. 호수와 강도 평평해진다. 물색은 `createBasemap`에 넘기기 전에 정한다. 열린 지도에서 바꾸면 이 층도 함께 바꾼다.
@@ -138,7 +138,7 @@ legendRows(['gas', 'own']); // 언제나 표의 차례로: 주인공, 가스
 addRelationImages(map);                                     // 한 번. 바탕을 바꾼 뒤에도 다시 부른다
 const look = placeLook({ own: 'live', others: ['coming'], isLikely: true }); // 피처의 properties로 넣는다
 const { ground, rings, far } = relationLayers('places');    // ground → 앱의 기호 → rings 차례로 쌓는다. far는 줌 4.5보다 멀 때
-const groups = groupPlaces(ownPlaces, scale, { orders });   // 멀리서: 36px 안의 우리 자리를 원반 하나로
+const groups = groupPlaces(ownPlaces, scale, { orders });   // 멀리서: 36px 안의 우리 자리를 원반 하나로. 도는 곳과 기록만 있는 곳은 합치지 않고 옆으로 벌린다(v0.7.2부터). 원반은 돌려준 lat·lon에 그린다
 groupLayers('groups');  pickedLayer('picked');              // groups의 properties는 groupLook(group). group.more.orders는 far에서 뺀다
 const moved = spreadRings(ringed, scale);                   // 가까이서 24px 안에 겹친 고리를 34px로 벌린다(여섯 개까지)
 const pulse = startPulse(map, isStill, { under: ground.id, onSlow: () => {} });

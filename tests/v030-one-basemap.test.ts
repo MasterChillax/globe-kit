@@ -34,7 +34,7 @@ const drawn = (states: LayerState[], id: string, zoom: number) => {
 };
 const photos = ['std-overview', 'std-satellite', 'std-satellite-near', 'std-korea-satellite'];
 const CHOICES: BasemapChoice[] = (['dark', 'satellite', 'auto', 'night', 'korea'] as const).flatMap((view) =>
-  [{ view }, { view, korea: true }, { view, tone: 'full' as const }, { view, autoFade: [10.6, 11.2] as const }, { view, photoStopped: true }, { view, korea: true, photoStopped: true }, { view, recent: { layerMinzoom: 11, layerMaxzoom: 14 } }, { view, recent: { layerMinzoom: 0, layerMaxzoom: 11 } }]);
+  [{ view }, { view, korea: true }, { view, tone: 'muted' as const }, { view, autoFade: [10.6, 11.2] as const }, { view, photoStopped: true }, { view, korea: true, photoStopped: true }, { view, recent: { layerMinzoom: 11, layerMaxzoom: 14 } }, { view, recent: { layerMinzoom: 0, layerMaxzoom: 11 } }]);
 
 describe('the three views', () => {
   test('auto is the dark map from afar and the photo near a facility, and asks for no photo tile from afar', () => {
