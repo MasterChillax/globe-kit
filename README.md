@@ -2,7 +2,7 @@
 
 기준 지구본(KINX MapLibre 지구본)을 **정책으로** 공유하는 순수 TypeScript 패키지. 렌더러 코드는 없다 — `maplibre-gl` 을 import 하지 않는다.
 앱(KINX·Jarvis 웹 지구본, corea 모바일 스타일)은 여기서 나온 소스·레이어·표기·`dropped[]` 를 그대로 붙인다.
-결정 기록: https://github.com/MasterChillax/kinx-monitor-dashboard/issues/66 (2026-09-17, A 접목판).
+
 
 ## 무엇을 보장하나
 
@@ -11,7 +11,7 @@
 | 키 없는 소스는 배포되지 않는다 | `resolveStack()` 이 `keyRequired` 공급자를 키가 없으면 `dropped:[{id, reason:'missing-key'}]` 로 뺀다 |
 | 라이선스 범위 밖 소스는 배포되지 않는다 | `license.usage/exposure/platforms` 와 앱 프로필(usage·exposure·platform)을 대조, 영리 동의(`consentId`)는 서면 기록이 있어야 통과 |
 | 금지 호스트는 어디에도 못 들어간다 | `registry.denied`(무키 Esri·구 GIBS 호스트·EOX NC·Google Map Tiles) — 리졸버는 절대 방출하지 않고 `validateStyleMin()` 이 어떤 스타일에서든 잡는다. 스타일 URL 오버라이드도 금지 호스트면 throw. CARTO 는 v0.2.2 부터 **키 있는 백업 공급자**(`carto-dark-matter`, `CARTO_API_KEY`) — 키 없이 오버라이드하면 throw |
-| 라벨은 어느 화면에서나 한국어 먼저 | 소유자 결정(2026-09-17): `labelTextField()` = `coalesce(name:ko, name:latin, name)`. `localizeLabels(style)` 로 스타일 객체 전체에, 라이브 맵엔 `setLayoutProperty(id, 'text-field', labelTextField())`. 바다 이름(동해)은 OFM dark 가 점 피처를 안 그리므로 `seaNameLayerFrom(water_name 레이어)` 로 Point 레이어를 하나 추가 |
+| 라벨은 어느 화면에서나 한국어 먼저 | `labelTextField()` = `coalesce(name:ko, name:latin, name)`. `localizeLabels(style)` 로 스타일 객체 전체에, 라이브 맵엔 `setLayoutProperty(id, 'text-field', labelTextField())`. 바다 이름(동해)은 OFM dark 가 점 피처를 안 그리므로 `seaNameLayerFrom(water_name 레이어)` 로 Point 레이어를 하나 추가 |
 | 표기(attribution)가 빠지지 않는다 | 레지스트리 항목마다 필수, 리졸버가 `attribution[]` 로 모으고 `buildNotices()` 가 THIRD_PARTY_NOTICES 를 생성 |
 | 라벨이 영상 밑에 깔리지 않는다 | `firstSymbolLayerId()` / `insertUnderLabels()` — 벡터 스타일의 **첫** symbol 레이어 앞에 래스터를 끼운다 |
 | 한국 제약 | native(폰) 프로필은 `projection/sky/terrain` 을 방출하지 않고 등고선·표고 레이어를 금지(별표1). V-World 는 표출 전용·`cacheable:false`·영리는 동의 필요 |

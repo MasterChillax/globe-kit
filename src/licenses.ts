@@ -8,7 +8,6 @@ export function buildNotices(registry: Registry, stack: ResolvedStack): string {
     const p = registry.providers.find((x) => x.id === id);
     if (!p) continue;
     lines.push(`## ${p.id}`, `- attribution: ${p.attribution}`, `- licence: ${p.license.name}`, `- url: ${p.license.url}`, `- verified: ${p.license.verified}`);
-    if (p.license.note) lines.push(`- note: ${p.license.note}`);
     lines.push('');
   }
   if (stack.dropped.length) {
