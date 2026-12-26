@@ -1,4 +1,4 @@
-/** Registry types — the JSON in registry/providers.json is the single source of truth. */
+/** Registry types — the JSON in registry/providers.json is the single source of truth. It goes to every browser whole and this repository is public: no notes in it. */
 export type Usage = 'personal' | 'internal' | 'commercial';
 export type Exposure = 'private' | 'public';
 export type Platform = 'web' | 'native';
@@ -11,7 +11,6 @@ export interface License {
   usage: Usage[];
   exposure: Exposure[];
   verified: string;
-  note?: string;
   /** Usages that need a written consent recorded under `consentId` before the provider may ship. */
   consentRequiredFor?: Usage[];
   consentId?: string;
@@ -69,6 +68,6 @@ export interface Registry {
   korea: {
     noElevationReadoutOnNative: boolean;
     publicDemMaxResolutionMetres: number;
-    labelFixtures: { name: string; lng: number; lat: number; zoom: number; expect: string; sourceLayer?: string; note?: string }[];
+    labelFixtures: { name: string; lng: number; lat: number; zoom: number; expect: string; sourceLayer?: string }[];
   };
 }

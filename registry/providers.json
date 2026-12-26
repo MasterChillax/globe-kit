@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updated": "2026-12-23",
-  "record": "https://github.com/MasterChillax/kinx-monitor-dashboard/issues/66",
+  "record": "https://github.com/MasterChillax/globe-kit",
   "providers": [
     {
       "id": "openfreemap-dark",
@@ -15,8 +15,7 @@
         "url": "https://openfreemap.org",
         "usage": ["personal", "internal", "commercial"],
         "exposure": ["private", "public"],
-        "verified": "2026-09-17",
-        "note": "상업 이용 문구 원문은 Astra 교차 확인 항목(#66). SLA 없음 → 앱마다 styleUrl 오버라이드 스위치 필수"
+        "verified": "2026-09-17"
       },
       "platforms": ["web", "native"],
       "cacheable": true,
@@ -34,8 +33,7 @@
         "url": "https://carto.com/legal/basemap-terms",
         "usage": ["personal", "internal", "commercial"],
         "exposure": ["private", "public"],
-        "verified": "2026-09-17",
-        "note": "백업 전용(소유자 결정 2026-09-17): 기본은 openfreemap-dark, 전환은 스타일 URL 스위치. 키는 요청마다 붙는다(앱 transformRequest — corea withCartoKey) 라 스타일 URL 엔 키가 없다. 상업 배제 조항은 읽은 범위(§3.b·§12.c·§13.a)에서 미발견 — 원문 재확인 항목"
+        "verified": "2026-09-17"
       },
       "platforms": ["web", "native"],
       "cacheable": false,
@@ -59,8 +57,7 @@
         "url": "https://nasa-gibs.github.io/gibs-api-docs/",
         "usage": ["personal", "internal", "commercial"],
         "exposure": ["private", "public"],
-        "verified": "2026-09-17",
-        "note": "미러/캐시 정책 문구 없음 → R2 적재는 서면 전 보류"
+        "verified": "2026-09-17"
       },
       "platforms": ["web", "native"],
       "cacheable": true,
@@ -105,8 +102,7 @@
         "url": "https://location.arcgis.com/pricing/",
         "usage": ["personal", "internal", "commercial"],
         "exposure": ["private", "public"],
-        "verified": "2026-09-17",
-        "note": "무키 server.arcgisonline.com 직접 타일은 ToS 밖(denied). 키는 referrer 바인딩. 배포 앱에는 구독 하나만 쓸 수 있어(E300 2026-11-10 각주 90) 무료 한도는 앱 전체가 나눠 쓴다. 타일을 대량으로 내보내기 금지. 2026-12-24 실측: 이 창구는 토큰의 모양만 본다(틀린 토큰도 형식이 맞으면 실제 타일). 만료와 허용 주소는 basemapstyles-api 가 가리므로 askPhotoKey 로 먼저 묻는다"
+        "verified": "2026-09-17"
       },
       "platforms": ["web", "native"],
       "cacheable": false,
@@ -133,8 +129,7 @@
         "exposure": ["private", "public"],
         "verified": "2026-09-17",
         "consentRequiredFor": ["commercial"],
-        "consentId": "vworld-commercial",
-        "note": "RN 은 Origin 이 없어 도메인 바인딩이 EXPO_PUBLIC 키를 못 지킴 → native 는 동의+별도 키 전엔 드롭"
+        "consentId": "vworld-commercial"
       },
       "platforms": ["web", "native"],
       "cacheable": false,
@@ -182,8 +177,7 @@
         "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
         "usage": ["personal", "internal", "commercial"],
         "exposure": ["private", "public"],
-        "verified": "2026-09-17",
-        "note": "한국 구간은 외국 DEM(SRTM) — 별표1 국내 DEM 반출 조항 해당 없음. 좌표+표고값 폰 표시는 금지 → native 는 드롭"
+        "verified": "2026-09-17"
       },
       "platforms": ["web"],
       "cacheable": true,
@@ -219,8 +213,7 @@
           "private",
           "public"
         ],
-        "verified": "2026-12-23",
-        "note": "NOAA-20 is used because SNPP ended 2026-11-02 and MODIS Terra 2026-12-02 in the service (read 2026-12-23)"
+        "verified": "2026-12-23"
       },
       "platforms": [
         "web"
@@ -258,8 +251,7 @@
           "private",
           "public"
         ],
-        "verified": "2026-12-23",
-        "note": "A place is seen every few days; an empty day answers a transparent tile (measured 2026-12-23), and a cloudy day a white one, so the picture itself is looked at"
+        "verified": "2026-12-23"
       },
       "platforms": [
         "web"
@@ -297,8 +289,7 @@
           "private",
           "public"
         ],
-        "verified": "2026-12-23",
-        "note": "Same as gibs-hls-s30"
+        "verified": "2026-12-23"
       },
       "platforms": [
         "web"
@@ -319,8 +310,8 @@
     "noElevationReadoutOnNative": true,
     "publicDemMaxResolutionMetres": 90,
     "labelFixtures": [
-      { "name": "동해", "lng": 134.0, "lat": 39.5, "zoom": 5, "expect": "동해", "sourceLayer": "water_name", "note": "Point feature (class sea) with name:ko — OpenFreeMap dark draws only LineString water names, so apps add seaNameLayerFrom(water_name). Verified 2026-09-17 via querySourceFeatures (kinx#66)." },
-      { "name": "독도", "lng": 131.87, "lat": 37.24, "zoom": 9, "expect": "독도리", "sourceLayer": "place", "note": "village label; the island name itself needs z10+" }
+      { "name": "동해", "lng": 134.0, "lat": 39.5, "zoom": 5, "expect": "동해", "sourceLayer": "water_name" },
+      { "name": "독도", "lng": 131.87, "lat": 37.24, "zoom": 9, "expect": "독도리", "sourceLayer": "place" }
     ]
   }
 }
