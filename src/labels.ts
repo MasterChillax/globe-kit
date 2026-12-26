@@ -1,5 +1,5 @@
 /**
- * Label policy (owner decision 2026-09-17): Korean first on every locale — 동해, never "Sea of Japan".
+ * Label policy: Korean first on every locale — 동해, never "Sea of Japan".
  * OpenFreeMap's default text-field draws "latin\nnonlatin", so every consumer must inject this expression.
  */
 export const LABEL_PREFERENCE: readonly string[] = ['name:ko', 'name:latin', 'name'];
@@ -28,7 +28,7 @@ export interface SymbolLayerSpec extends LayerLike {
 
 const NAME: Expression = ['get', 'name'];
 const NAME_FIRST_CHAR: Expression = ['slice', ['coalesce', NAME, ''], 0, 1];
-/** `name` starts with a Hangul syllable (가–힣). Corea measured Seoul z14: roads 5/391, places 1/203 and
+/** `name` starts with a Hangul syllable (가–힣). Measured in Seoul at z14: roads 5/391, places 1/203 and
  * water names 2/11 carry a Korean `name` but no name:ko — a plain coalesce showed their romanisation. */
 export const HANGUL_NAME: Expression = ['all', ['>=', NAME_FIRST_CHAR, '가'], ['<=', NAME_FIRST_CHAR, '힣']];
 
@@ -49,7 +49,7 @@ export function labelTextField(preferred: readonly string[] = LABEL_PREFERENCE):
 }
 
 /** `name`, `name:xx` or `name_xx` referenced in a text-field expression or `{token}` string. Road shields
- * (`ref`), arrows and fixed strings are not name readers and must keep their own text (Corea, OFM dark). */
+ * (`ref`), arrows and fixed strings are not name readers and must keep their own text (OFM dark). */
 const NAME_PROPERTY = /"name(?::[A-Za-z0-9_-]+|_[A-Za-z0-9]+)?"|\{name(?::[A-Za-z0-9_-]+|_[A-Za-z0-9]+)?\}/;
 export function readsName(textField: unknown): boolean {
   return textField != null && NAME_PROPERTY.test(JSON.stringify(textField));
@@ -103,7 +103,7 @@ export function seaNameLayerFrom(
 
 /**
  * The style writes its names in near-black, unreadable on the dark map and on a photo. White without an outline: around
- * small road names a dark outline itself reads as black letters (KINX and Jarvis globes, measured). For a fetched style,
+ * small road names a dark outline itself reads as black letters (measured on two globes). For a fetched style,
  * before the map gets it; an app's own names are not touched.
  */
 export function readableNames<T extends { layers: { type: string; layout?: unknown; paint?: unknown }[] }>(style: T): T {

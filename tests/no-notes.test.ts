@@ -11,5 +11,6 @@ function notesIn(value: unknown, at = 'registry'): string[] {
 describe('the list of providers', () => {
   it('holds no note at any depth', () => expect(notesIn(registry)).toEqual([]));
   it('would find one', () => expect(notesIn({ a: [{ license: { note: 'x' } }], _b: 1 })).toEqual(['registry.a.0.license.note', 'registry._b']));
-  it('names no app of ours', () => expect(JSON.stringify(registry)).not.toMatch(/monitor|kinx|jarvis|totalsoft|\bdts\b|corea/i));
+  // The names themselves are looked for before a push (scripts/check-names.mjs): written here they would be public.
+  it('names no app: a waiver belongs in the repository of its app', () => expect(registry.waivers).toEqual([]));
 });

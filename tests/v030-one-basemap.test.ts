@@ -8,7 +8,7 @@ import {
 
 const registry = loadRegistry();
 const stackWith = (keys: Record<string, string>) =>
-  resolveStack(registry, { app: 'monitor', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom(keys) });
+  resolveStack(registry, { app: 'web-app', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom(keys) });
 const both = stackWith({ ARCGIS_API_KEY: '{ARCGIS_API_KEY}', VWORLD_KEY: '{VWORLD_KEY}' });
 const keyless = stackWith({});
 const onlyKorea = stackWith({ VWORLD_KEY: '{VWORLD_KEY}' });
@@ -285,7 +285,7 @@ describe('style and live switch', () => {
     for (const stack of [both, keyless, onlyKorea]) {
       const style = createBasemap(base, stack).style(choice);
       expect(specValidate(style as never).map((e) => e.message)).toEqual([]);
-      expect(validateStyleMin(style as never, registry, { platform: 'web', app: 'monitor' })).toEqual([]);
+      expect(validateStyleMin(style as never, registry, { platform: 'web', app: 'web-app' })).toEqual([]);
     }
   });
   test('switching a live map ends in the same layers as opening in that view', () => {

@@ -6,7 +6,7 @@ const registry = loadRegistry();
 const CARTO = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 const keys = keysFrom({ CARTO_API_KEY: 'k-1234567890abcdefghij' });
 
-// Corea C1 adversarial review #2 (#150): the override gate matched hosts exactly, so a subdomain that
+// The override gate matched hosts exactly, so a subdomain that
 // serves the very same CARTO style slipped through as "unknown host" — keyless CARTO + OFM credit.
 describe('v0.2.6 — style-URL override: subdomains, normalisation, https, exposure', () => {
   test('a CARTO subdomain is the keyed provider too: refused without the key, accepted with it', () => {
@@ -33,7 +33,7 @@ describe('v0.2.6 — style-URL override: subdomains, normalisation, https, expos
   });
 });
 
-// Corea measured Seoul z14: roads 5/391, places 1/203, water names 2/11 have a Korean `name` but no
+// Measured in Seoul at z14: roads 5/391, places 1/203, water names 2/11 have a Korean `name` but no
 // name:ko, and the old coalesce showed their romanisation ("Yulgok-ro 5-gil"). Korean first means a
 // Hangul `name` outranks name:latin.
 describe('v0.2.6 — Korean-first label expression', () => {

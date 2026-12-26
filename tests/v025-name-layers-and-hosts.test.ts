@@ -4,7 +4,7 @@ import type { StyleLike } from '../src/index';
 
 const registry = loadRegistry();
 
-// Corea C1 (#150) findings against v0.2.2, verified on the real OpenFreeMap dark style.
+// Findings against v0.2.2, verified on the real OpenFreeMap dark style.
 describe('v0.2.5 — localizeLabels touches only layers that read a name', () => {
   test('readsName: name / name:* / name_* in expressions or {tokens} count, ref and plain strings do not', () => {
     expect(readsName('{name:latin}\n{name:nonlatin}')).toBe(true);
@@ -52,7 +52,7 @@ describe('v0.2.5 — seaNameLayerFrom is readable on the dark water it sits on',
 });
 
 describe('v0.2.5 — registered hosts include their subdomains', () => {
-  const opts = { platform: 'web' as const, app: 'corea', today: '2026-09-17' };
+  const opts = { platform: 'web' as const, app: 'native-app', today: '2026-09-17' };
   const style = (host: string): StyleLike => ({
     version: 8,
     sources: { carto: { type: 'vector', url: `https://${host}/vector/carto.streets/v1/tiles.json` } },

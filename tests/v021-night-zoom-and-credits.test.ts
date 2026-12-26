@@ -2,12 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { loadRegistry, resolveStack, rasterDrawnAt } from '../src/index';
 import type { Provider } from '../src/index';
 
-const web = { app: 'jarvis', usage: 'personal' as const, exposure: 'private' as const, platform: 'web' as const, consents: [] as string[], keys: () => undefined };
+const web = { app: 'web-app', usage: 'personal' as const, exposure: 'private' as const, platform: 'web' as const, consents: [] as string[], keys: () => undefined };
 const registry = loadRegistry();
 const stack = resolveStack(registry, web);
 
 describe('v0.2.1 — night layer zoom range', () => {
-  // Jarvis measured it: at z15 one Black Marble z8 pixel fills the screen at opacity .92 — a white inverted map.
+  // Measured: at z15 one Black Marble z8 pixel fills the screen at opacity .92 — a white inverted map.
   test('std-night hides from z10 (source z8 + two overzoom levels); overview still hides from z9', () => {
     expect(stack.layers.find((l) => l.id === 'std-night')?.maxzoom).toBe(10);
     expect(stack.layers.find((l) => l.id === 'std-overview')?.maxzoom).toBe(9);

@@ -8,7 +8,7 @@ import { loadRegistryFile } from '../src/node';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REGISTRY_FILE = resolve(HERE, '..', 'registry', 'providers.json');
-const web = { app: 'jarvis', usage: 'personal' as const, exposure: 'private' as const, platform: 'web' as const, consents: [] as string[] };
+const web = { app: 'web-app', usage: 'personal' as const, exposure: 'private' as const, platform: 'web' as const, consents: [] as string[] };
 const noKeys = () => undefined;
 
 describe('v0.2.0 — client-safe registry', () => {

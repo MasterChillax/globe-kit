@@ -5,10 +5,10 @@ import {
 } from '../src/index';
 
 const registry = loadRegistry();
-const corea = { app: 'corea', usage: 'commercial' as const, exposure: 'public' as const, platform: 'web' as const, consents: [] as string[] };
+const publicApp = { app: 'public-app', usage: 'commercial' as const, exposure: 'public' as const, platform: 'web' as const, consents: [] as string[] };
 const CARTO_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
-// Owner decision 2026-09-17: labels are Korean first on every locale (동해, never "Sea of Japan").
+// Labels are Korean first on every locale (동해, never "Sea of Japan").
 describe('v0.2.2 — label localisation (Korean-first policy)', () => {
   test('labelTextField() prefers name:ko, then a Hangul name, then name:latin, then name (v0.2.6); a custom preference is a plain coalesce', () => {
     expect(LABEL_PREFERENCE).toEqual(['name:ko', 'name:latin', 'name']);
@@ -71,7 +71,7 @@ describe('v0.2.2 — label localisation (Korean-first policy)', () => {
   });
 });
 
-// Owner decision 2026-09-17: the CARTO key stays as corea's fallback; OpenFreeMap remains the default everywhere.
+// The CARTO key serves a fallback; OpenFreeMap remains the default everywhere.
 describe('v0.2.2 — CARTO as a keyed fallback style, not a denied host', () => {
   test('basemaps.cartocdn.com is a registered keyed provider now; keyless Esri stays denied', () => {
     expect(deniedReason(registry, CARTO_STYLE)).toBeNull();
@@ -81,14 +81,14 @@ describe('v0.2.2 — CARTO as a keyed fallback style, not a denied host', () => 
   });
 
   test('without a CARTO key: OpenFreeMap is the style, no fallbacks, and the reserve is not reported as dropped (v0.2.3)', () => {
-    const s = resolveStack(registry, { ...corea, keys: () => undefined });
+    const s = resolveStack(registry, { ...publicApp, keys: () => undefined });
     expect(s.styleUrl).toBe('https://tiles.openfreemap.org/styles/dark');
     expect(s.dropped.map((d) => d.id)).not.toContain('carto-dark-matter');
     expect(s.styleFallbacks).toEqual([]);
   });
 
   test('with a CARTO key: the default stays OpenFreeMap, carto is offered as a fallback with its own credit, customAttribution stays empty', () => {
-    const s = resolveStack(registry, { ...corea, keys: keysFrom({ CARTO_API_KEY: 'k-1234567890abcdefghij' }) });
+    const s = resolveStack(registry, { ...publicApp, keys: keysFrom({ CARTO_API_KEY: 'k-1234567890abcdefghij' }) });
     expect(s.styleUrl).toBe('https://tiles.openfreemap.org/styles/dark');
     expect(s.styleFallbacks).toEqual([{ id: 'carto-dark-matter', styleUrl: CARTO_STYLE, keyRequired: 'CARTO_API_KEY', attribution: '© CARTO © OpenStreetMap contributors' }]);
     expect(s.included).toContain('carto-dark-matter');

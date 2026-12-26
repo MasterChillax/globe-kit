@@ -24,7 +24,7 @@ const isNodeBuiltin = (s: string) => s.startsWith('node:') || NODE_BUILTINS.has(
 
 describe('client-safe entry', () => {
   // The kit is consumed by browser bundles (Next client components); one node:fs import anywhere
-  // below index.ts makes the whole package server-only — that was the v0.1.x defect (kinx #69).
+  // below index.ts makes the whole package server-only — that was the v0.1.x defect.
   test('src/index.ts reaches no node built-in transitively', () => {
     const bare = [...reachableSpecifiers(resolve(SRC, 'index.ts'))];
     expect(bare.filter(isNodeBuiltin)).toEqual([]);

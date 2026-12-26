@@ -1,0 +1,4 @@
+#!/bin/sh
+# This repository is public: nothing leaves with a private name in it. Once per clone:
+#   git config core.hooksPath .githooks && git config check.privateNames <file outside the repository>
+exec node scripts/check-names.mjs --push

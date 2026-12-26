@@ -3,7 +3,7 @@ import { loadRegistry, validateStyleMin, fillsAboveAnchor, firstSymbolLayerId } 
 import type { StyleLike } from '../src/index';
 
 const registry = loadRegistry();
-const opts = { platform: 'web' as const, app: 'jarvis', today: '2026-09-17' };
+const opts = { platform: 'web' as const, app: 'web-app', today: '2026-09-17' };
 
 /** The real OpenFreeMap dark style (2026-09-17) carries a raster source no layer references and no attribution on it. */
 function ofmLike(referenceShaded: boolean): StyleLike {

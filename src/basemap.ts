@@ -6,7 +6,7 @@ import { DEFAULT_TONE, PHOTO_TONES, type PhotoTone } from './tone';
 /**
  * One basemap for every app: which imagery is drawn at which zoom, under which tone, and what the vector map gives
  * up while it is. Pure: an app builds its style from `style()` and sends `states()` to the live map on a switch, so
- * both come from the same rule. Rules and numbers were measured on the Jarvis globe (master-jarvis #755, #783, #793, #824).
+ * both come from the same rule. Rules and numbers were measured on a live globe.
  */
 /** `korea` is the satellite view with V-World's photo of Korea wherever that has one, from KOREA_FROM.alone on. */
 export type BasemapView = 'dark' | 'satellite' | 'auto' | 'night' | 'korea';
@@ -36,7 +36,7 @@ export const BASEMAP_IDS = {
 export const PHOTO_BANDS = { farTileMaxzoom: 10, nearTileMinzoom: 11, fade: [10.6, 11.2] } as const;
 /**
  * In the automatic view the photo is whole from the first zoom on: sea, woods, sand and snow in their own colours on the globe the
- * reader opens (owner, 2026-12-25; until v0.7.4 it was dark to z10.6). Whatever an app draws differently on a photo begins at the
+ * reader opens (until v0.7.4 it was dark to z10.6). Whatever an app draws differently on a photo begins at the
  * first of these two.
  */
 export const AUTO_FADE = [0, 0] as const;
@@ -269,7 +269,7 @@ export function createBasemap(base: BasemapStyle, stack: ResolvedStack, extras: 
       }
     }
     relief.forEach(putOutsidePhotos);
-    // A photo already shows every building, leaning; boxes over it read doubled (owner, master-jarvis #793).
+    // A photo already shows every building, leaning; boxes over it read doubled.
     if (buildings) putOutsidePhotos(buildings);
     return out;
   };
