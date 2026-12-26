@@ -28,6 +28,7 @@ export function viewBlocked(stack: ResolvedStack, view: BasemapView, bounds: Vie
   const korea = layer(BASEMAP_IDS.korea);
   if (!korea) return reason('한국 상세 사진');
   const box = stack.sources[korea.source]?.bounds;
-  const isSeen = !box || (bounds.west < box[2] && bounds.east > box[0] && bounds.south < box[3] && bounds.north > box[1]);
+  // A map over the Pacific gives Korea as -234, or as 486 after a turn.
+  const isSeen = !box || ([-360, 0, 360].some((turn) => bounds.west < box[2] + turn && bounds.east > box[0] + turn) && bounds.south < box[3] && bounds.north > box[1]);
   return isSeen ? null : '한국 안에서만';
 }

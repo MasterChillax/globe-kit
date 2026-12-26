@@ -141,7 +141,7 @@ describe('the Korean view', () => {
   });
   test('without Esri stands on Blue Marble and the dark map, as the satellite view does', () => {
     const s = createBasemap(base, onlyKorea).states({ view: 'korea' });
-    expect([drawn(s, 'std-overview', 6), drawn(s, 'building', 10.9), drawn(s, 'std-korea-satellite', 14)]).toEqual([true, false, true]);
+    expect([drawn(s, 'std-overview', 6), drawn(s, 'aeroway-area', 10.9), drawn(s, 'building', 10.9), drawn(s, 'std-korea-satellite', 14)]).toEqual([true, true, false, true]);
   });
 });
 

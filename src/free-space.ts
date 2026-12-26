@@ -10,6 +10,9 @@ export interface Size { width: number; height: number }
 const CAMERA_HEIGHTS = 1.5;
 const WORLD_PX = 512;
 const RAD = Math.PI / 180;
+/** The flat map ends here, and MapLibre's camera goes no nearer to a pole: the zoom of a globe seen from the pole itself would be -51. */
+const LAST_LATITUDE = 85.051129;
+const onMap = (latitude: number): number => Math.max(-LAST_LATITUDE, Math.min(LAST_LATITUDE, latitude));
 /** Air between the globe, or what the map goes to, and a panel. */
 const AIR_PX = 16;
 /** Where panels cover nearly everything, this share of the map still counts as free, or the camera would have nowhere to look. */
@@ -87,14 +90,14 @@ export function wholeGlobe(size: Size, padding: Edges, { latitude = 0, pitch = 0
   }
   const { top, bottom } = outline(small, size.height, pitch);
   // Padding moves the middle by half of what is added.
-  return { zoom: Math.log2((2 * Math.PI * small * Math.cos(latitude * RAD)) / WORLD_PX), padding: { ...padding, bottom: padding.bottom + (top + bottom) } };
+  return { zoom: Math.log2((2 * Math.PI * small * Math.cos(onMap(latitude) * RAD)) / WORLD_PX), padding: { ...padding, bottom: padding.bottom + (top + bottom) } };
 }
 
 type Place = readonly [lon: number, lat: number];
 /** A place seen by the camera over `center`, in pixels from the point looked at: on the globe and on the flat map. */
 function seen([lon, lat]: Place, center: Place, radius: number, camera: number, pitch: number, bearing: number): [number, number][] {
   const [east, north, lat0] = [(lon - center[0]) * RAD, lat * RAD, center[1] * RAD];
-  const mercator = (phi: number): number => Math.asinh(Math.tan(phi));
+  const mercator = (phi: number): number => Math.asinh(Math.tan(onMap(phi / RAD) * RAD));
   const cos0 = Math.cos(lat0);
   const onGlobe = [Math.cos(north) * Math.sin(east), cos0 * Math.sin(north) - Math.sin(lat0) * Math.cos(north) * Math.cos(east), Math.sin(lat0) * Math.sin(north) + cos0 * Math.cos(north) * Math.cos(east) - 1] as const;
   const onFlat = [east * cos0, (mercator(north) - mercator(lat0)) * cos0, 0] as const;
@@ -108,19 +111,22 @@ function seen([lon, lat]: Place, center: Place, radius: number, camera: number, 
 
 /**
  * The camera that shows a group of places in the free part. MapLibre's own fitBounds() is a guess on the globe: the near
- * edge of a group came to lie behind a panel. Between the globe and the flat map, both are made to fit.
+ * edge of a group came to lie behind a panel. Between the globe and the flat map, both are made to fit. Take the padding with it:
+ * where only the whole globe will do, it makes up for a tilted globe hanging down.
  */
-export function fitPlaces(size: Size, padding: Edges, [west, south, east, north]: readonly [number, number, number, number], { pitch = 0, bearing = 0, maxZoom = 12 } = {}): { center: { lng: number; lat: number }; zoom: number } {
+export function fitPlaces(size: Size, padding: Edges, [west, south, east, north]: readonly [number, number, number, number], { pitch = 0, bearing = 0, maxZoom = 12 } = {}): { center: { lng: number; lat: number }; zoom: number; padding: Edges } {
   const width = east < west ? east + 360 - west : east - west;
-  const center: Place = [west + width / 2, (south + north) / 2];
+  const center: Place = [west + width / 2, onMap((south + north) / 2)];
   const steps = [0, 0.25, 0.5, 0.75, 1];
   const edge: Place[] = steps.flatMap((k) => [[west + k * width, south], [west + k * width, north], [west, south + k * (north - south)], [west + width, south + k * (north - south)]] as const);
   const [halfWidth, halfHeight] = [(size.width - padding.left - padding.right) / 2, (size.height - padding.top - padding.bottom) / 2];
   const radiusAt = (zoom: number): number => (WORLD_PX * 2 ** zoom) / (2 * Math.PI * Math.cos(center[1] * RAD));
   const fits = (zoom: number): boolean => edge.every((place) => seen(place, center, radiusAt(zoom), CAMERA_HEIGHTS * size.height, pitch, bearing).every(([x, y]) => Math.abs(x) <= halfWidth && Math.abs(y) <= halfHeight));
   // A group that reaches round the globe cannot be seen from one side: then the whole globe has to do.
-  let small = wholeGlobe(size, padding, { latitude: center[1] }).zoom;
-  if (width < 140 && north - south < 140) {
+  const whole = wholeGlobe(size, padding, { latitude: center[1], pitch });
+  const isGroup = width < 140 && north - south < 140 && fits(Math.min(whole.zoom, maxZoom));
+  let small = whole.zoom;
+  if (isGroup) {
     let big = maxZoom;
     if (fits(big)) small = big;
     else for (let i = 0; i < 40; i++) {
@@ -129,7 +135,7 @@ export function fitPlaces(size: Size, padding: Edges, [west, south, east, north]
       else big = zoom;
     }
   }
-  return { center: { lng: ((center[0] + 540) % 360) - 180, lat: center[1] }, zoom: Math.min(small, maxZoom) };
+  return { center: { lng: ((center[0] + 540) % 360) - 180, lat: center[1] }, zoom: Math.min(small, maxZoom), padding: isGroup ? padding : whole.padding };
 }
 
 /** The part of a MapLibre map the camera needs. */
@@ -139,6 +145,8 @@ export interface CameraMap {
   getZoom(): number;
   getPitch(): number;
   getBearing(): number;
+  /** Whether a move of the camera is on its way: a MapLibre map has it. Without it a second change during a glide leaves the globe where it is. */
+  isEasing?(): boolean;
   easeTo(options: Record<string, unknown>): unknown;
   flyTo(options: Record<string, unknown>): unknown;
   on(type: 'resize', listener: () => void): unknown;
@@ -167,35 +175,57 @@ const WHOLE_WITHIN = 0.15;
 export function freeCamera(map: CameraMap, covered: Partial<Edges> = {}): FreeCamera {
   let now = covered;
   let fitted: number | null = null;
+  /** The last move was to the whole globe: until it is there the zoom says nothing of what the reader looks at. */
+  let isGoingWhole = false;
+  /** What was asked of a map without a size, such as one in a closed tab: done when it has one. */
+  let waiting: (() => void) | null = null;
   const size = (): Size => { const { clientWidth: width, clientHeight: height } = map.getContainer(); return { width, height }; };
   const whole = (latitude: number, pitch: number) => wholeGlobe(size(), freePadding(size(), now), { latitude, pitch });
+  const hasSize = (): boolean => { const { width, height } = size(); return width > 0 && height > 0; };
   const settle = (duration: number): void => {
+    if (!hasSize()) return;
     const center = map.getCenter();
     const pitch = map.getPitch();
-    const isWhole = fitted !== null && map.getZoom() <= fitted + WHOLE_WITHIN;
+    const isWhole = fitted !== null && (map.getZoom() <= fitted + WHOLE_WITHIN || (isGoingWhole && map.isEasing?.() === true));
     const next = whole(center.lat, pitch);
     if (isWhole) fitted = next.zoom;
+    isGoingWhole = isWhole;
     map.easeTo(isWhole ? { ...next, center, duration } : { padding: freePadding(size(), now), duration });
   };
-  const resized = (): void => settle(0);
+  const resized = (): void => {
+    if (!hasSize()) return;
+    const asked = waiting;
+    waiting = null;
+    if (asked) asked();
+    else settle(0);
+  };
   map.on('resize', resized);
-  return {
+  const camera: FreeCamera = {
     cover(next) {
       now = next;
       settle(GLIDE_MS);
     },
     home(center, { pitch = 0, duration = GLIDE_MS } = {}) {
+      waiting = hasSize() ? null : () => camera.home(center, { pitch, duration: 0 });
+      if (waiting) return;
       const next = whole(center.lat, pitch);
       fitted = next.zoom;
+      isGoingWhole = true;
       map.easeTo({ ...next, center, pitch, bearing: 0, duration });
     },
     go(center, zoom, { pitch = map.getPitch(), duration } = {}) {
+      waiting = null;
+      isGoingWhole = false;
       map.flyTo({ center, zoom, pitch, padding: freePadding(size(), now), ...(duration !== undefined && { duration }) });
     },
     fit(bounds, { maxZoom = 12, duration } = {}) {
+      waiting = hasSize() ? null : () => camera.fit(bounds, { maxZoom, duration: 0 });
+      if (waiting) return;
+      isGoingWhole = false;
       const padding = freePadding(size(), now);
-      map.flyTo({ ...fitPlaces(size(), padding, bounds, { pitch: map.getPitch(), bearing: map.getBearing(), maxZoom }), padding, ...(duration !== undefined && { duration }) });
+      map.flyTo({ ...fitPlaces(size(), padding, bounds, { pitch: map.getPitch(), bearing: map.getBearing(), maxZoom }), ...(duration !== undefined && { duration }) });
     },
     stop: () => { map.off('resize', resized); },
   };
+  return camera;
 }

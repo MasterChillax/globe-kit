@@ -83,8 +83,9 @@ describe('a place', () => {
   test('shows the order highest in rank, and a rival beside it as a dot', () => {
     expect(at({ others: ['rival', 'pending', 'tender'], isLikely: true })).toMatchObject({ ring: 'std-ring-tender-likely', outer: '', far: 'std-ring-tender-likely-far', side: 'std-side-rival-seen', ground: 13, tone: '#ffcb2e' });
     expect(at({ others: ['rival'] })).toMatchObject({ ring: 'std-ring-rival', side: '', ground: 0 });
-    const fromTop = [ringOrder('tender', true), ringOrder('tender'), ringOrder('coming', true), ringOrder('coming'), ringOrder('pending'), ringOrder('rival')];
+    const fromTop = [ringOrder('tender', true), ringOrder('tender'), ringOrder('coming', true), ringOrder('coming'), ringOrder('pending', true), ringOrder('pending'), ringOrder('rival')];
     expect(fromTop).toEqual([...new Set(fromTop)].sort((a, b) => b - a));
+    expect(ringOrder('own')).toBeGreaterThan(fromTop[0]!);
   });
   test('of our own has its green ring inside and one more outside', () => {
     expect(at({ own: 'live', others: ['coming'], isLikely: true })).toMatchObject({ ring: 'std-ring-own', outer: 'std-ring-coming-likely-outer', far: '', side: '', ground: 16.5, isLive: true });

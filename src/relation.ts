@@ -163,7 +163,7 @@ export function ringImageId(ring: Ring, look: RingLook = {}): string {
 export const sideMarkId = (mark: SideMark): string => `std-side-${mark}`;
 
 /** Where several lie at one spot, which one is on top; and which one a place shows when it is several things. */
-export const ringOrder = (ring: Ring, isLikely = false): number => ({ rival: 0, pending: 1, coming: 2, tender: 4, record: 6, own: 6 })[ring] + (isLikely && isOrderRing(ring) ? 1 : 0);
+export const ringOrder = (ring: Ring, isLikely = false): number => ({ rival: 0, pending: 1, coming: 3, tender: 5, record: 7, own: 7 })[ring] + (isLikely && isOrderRing(ring) ? 1 : 0);
 
 /** The row of a legend is 20 wide: the middle of the box, where the ring and its badge are. */
 const LEGEND_PART = 32;

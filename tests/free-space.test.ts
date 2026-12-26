@@ -82,7 +82,30 @@ describe('a group of places', () => {
   test('needs more room when the map is tilted or turned', () => {
     const flat = fitPlaces(size, padding, [120, 30, 128, 32]).zoom;
     expect(fitPlaces(size, padding, [120, 30, 128, 32], { bearing: 90 }).zoom).toBeLessThan(flat);
-    expect(fitPlaces(size, padding, [124, 30, 126, 38], { pitch: 60 }).zoom).not.toBe(fitPlaces(size, padding, [124, 30, 126, 38]).zoom);
+    expect(fitPlaces(size, padding, [110, 30, 140, 34], { pitch: 60 }).zoom).toBeLessThan(fitPlaces(size, padding, [110, 30, 140, 34]).zoom);
+  });
+  /** The furthest any point of the box lies from the middle of the free part, on the globe, worked out from the camera alone. */
+  const reach = ([west, south, east, north]: readonly [number, number, number, number], view: ReturnType<typeof fitPlaces>, pitch: number) => {
+    const rad = Math.PI / 180, t = pitch * rad, f = 1.5 * size.height, l0 = view.center.lat * rad, R = (512 * 2 ** view.zoom) / (2 * Math.PI * Math.cos(l0));
+    let [x, y] = [0, 0];
+    for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) {
+      const [lon, lat] = [((east - west) * (i / 20 - 0.5)) * rad, (south + ((north - south) * j) / 20) * rad];
+      const [e, n, up] = [Math.cos(lat) * Math.sin(lon), Math.cos(l0) * Math.sin(lat) - Math.sin(l0) * Math.cos(lat) * Math.cos(lon), Math.sin(l0) * Math.sin(lat) + Math.cos(l0) * Math.cos(lat) * Math.cos(lon) - 1];
+      const depth = f + R * (n * Math.sin(t) - up * Math.cos(t)), middle = (padding.bottom - view.padding.bottom) / 2;
+      [x, y] = [Math.max(x, Math.abs((f * R * e) / depth)), Math.max(y, Math.abs((-f * R * (n * Math.cos(t) + up * Math.sin(t))) / depth + middle))];
+    }
+    return { x, y };
+  };
+  test.each([
+    [[120, 30, 128, 32], 0], [[120, 30, 128, 32], 60], [[100, 10, 140, 45], 0], [[100, 10, 140, 80], 0], [[60, -20, 180, 40], 60], [[-170, -60, 170, 60], 0], [[-170, -60, 170, 60], 75],
+  ] as const)('%j tilted by %i lies in the free part, every point of it', (box, pitch) => {
+    const { x, y } = reach(box, fitPlaces(size, padding, box, { pitch }), pitch);
+    expect(x).toBeLessThanOrEqual((size.width - padding.left - padding.right) / 2 + 1);
+    expect(y).toBeLessThanOrEqual((size.height - padding.top - padding.bottom) / 2 + 1);
+  });
+  test('at a pole there is a camera too', () => {
+    expect(wholeGlobe(size, padding, { latitude: 90 }).zoom).toBeCloseTo(wholeGlobe(size, padding, { latitude: 85.051129 }).zoom, 5);
+    expect(fitPlaces(size, padding, [-20, 75, 20, 90]).zoom).toBeGreaterThan(wholeGlobe(size, padding, { latitude: 82.5 }).zoom + 0.5);
   });
   test('over the date line stays together, and round the whole globe shows the whole globe', () => {
     expect(fitPlaces(size, padding, [170, -10, -170, 10])).toMatchObject({ center: { lng: -180, lat: 0 } });
@@ -106,6 +129,25 @@ describe('the camera', () => {
     expect(paddingOf(calls.at(-1)).right).toBe(376);
     expect(calls.at(-1)!.options.zoom).toBeLessThan(before);
     expect(calls.at(-1)!.options.duration).toBeGreaterThan(0);
+  });
+  test('a second change while the globe is still on its way there does not leave it half way', () => {
+    const { map, calls, state } = fakeMap(1280, 900); let isEasing = false; const camera = freeCamera({ ...map, isEasing: () => isEasing });
+    camera.home({ lng: 0, lat: 0 }); const start = state.zoom;
+    camera.cover({ left: 320, right: 500 }); const first = state.zoom;
+    [state.zoom, isEasing] = [start - 0.1 * (start - first), true]; camera.cover({ left: 320, right: 520 });
+    expect(calls.at(-1)!.options.zoom).toBeLessThan(first);
+    // On the way to a place it is not the whole globe that is wanted, and at rest the zoom of the reader counts.
+    camera.go({ lng: 50, lat: 27 }, 9); state.zoom = 5; camera.cover({}); expect(calls.at(-1)!.options).not.toHaveProperty('zoom');
+    camera.home({ lng: 0, lat: 0 }); [state.zoom, isEasing] = [5, false]; camera.cover({ left: 320 }); expect(calls.at(-1)!.options).not.toHaveProperty('zoom');
+  });
+  test('a map without a size is left alone, and what was asked of it is done when it has one', () => {
+    const { map, calls, box, resize } = fakeMap(1280, 900); const camera = freeCamera(map);
+    camera.home({ lng: 0, lat: 0 }); const whole = calls.at(-1)!.options.zoom;
+    const count = calls.length; [box.clientWidth, box.clientHeight] = [0, 0]; resize(); camera.cover({ left: 320 }); expect(calls).toHaveLength(count);
+    camera.cover({}); [box.clientWidth, box.clientHeight] = [1280, 900]; resize(); expect(calls.at(-1)!.options.zoom).toBe(whole);
+    [box.clientWidth, box.clientHeight] = [0, 0]; camera.fit([120, 30, 130, 40]); camera.home({ lng: 7, lat: 0 }); expect(calls).toHaveLength(count + 1);
+    [box.clientWidth, box.clientHeight] = [1280, 900]; resize(); expect(calls).toHaveLength(count + 2);
+    expect(calls.at(-1)!.options).toMatchObject({ zoom: whole, center: { lng: 7, lat: 0 } });
   });
   test('close up a panel moves the map and leaves the zoom to the reader', () => {
     const { map, calls, state } = fakeMap(); const camera = freeCamera(map, { left: 320 });

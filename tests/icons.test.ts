@@ -68,7 +68,12 @@ describe('lines', () => {
   });
   test('ticks and beads are dashes of a second layer, a plain line needs none', () => {
     expect(buildPaint('power-line')?.paint).toHaveProperty('line-dasharray');
-    expect(buildPaint('gas-pipe')).toBeNull();
+    // An arrow is no paint either: an app moves its own dots.
+    expect(routes.filter((id) => buildPaint(id) === null)).toEqual(['gas-pipe', 'flow']);
+  });
+  test('a badge on a resting line is as grey as the line', () => {
+    expect(routeSvg('gas-pipe', 'resting', { badge: 'pause' })).not.toContain('#ffffff');
+    expect(routeSvg('gas-pipe', 'running', { badge: 'pause' })).toContain('#ffffff');
   });
 });
 
