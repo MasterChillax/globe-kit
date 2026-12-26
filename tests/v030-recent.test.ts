@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { datesFrom, keysFrom, loadRegistry, newestPicture, PHOTO_TONES, readPicture, recentCaption, recentDatesUrl, recentLayer, recentTileUrl, resolveStack, validateStyleMin } from '../src/index';
 
 const registry = loadRegistry();
-const { recent, sources, layers } = resolveStack(registry, { app: 'monitor', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom({}) });
+const { recent, sources, layers } = resolveStack(registry, { app: 'web-app', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom({}) });
 const [viirs, s30, l30] = recent as [typeof recent[number], typeof recent[number], typeof recent[number]];
 const TODAY = '2026-12-23';
 const BUSAN = { lng: 128.82, lat: 35.08 };

@@ -6,7 +6,7 @@
 import { loadRegistry, resolveStack, sourceNotices, validateStyleMin, type StyleLike, type AppProfile } from '../src/index';
 
 const registry = loadRegistry();
-const profile: AppProfile = { app: 'kinx', usage: 'internal', exposure: 'private', platform: 'web', keys: () => undefined, consents: [] };
+const profile: AppProfile = { app: 'web-app', usage: 'internal', exposure: 'private', platform: 'web', keys: () => undefined, consents: [] };
 const failures: string[] = [];
 const expect = (cond: boolean, msg: string) => { if (!cond) failures.push(msg); };
 
@@ -17,7 +17,7 @@ expect(stack.dropped.some((d) => d.id === 'arcgis-world-imagery' && d.reason ===
 
 // 2. clean style from the resolver passes the lint
 const clean: StyleLike = { version: 8, sources: stack.sources, layers: [{ id: 'bg', type: 'background' }, ...stack.layers, { id: 'water_name', type: 'symbol' }] };
-expect(validateStyleMin(clean, registry, { platform: 'web', app: 'kinx' }).length === 0, 'clean resolver output was flagged');
+expect(validateStyleMin(clean, registry, { platform: 'web', app: 'web-app' }).length === 0, 'clean resolver output was flagged');
 
 // 3. every rule must fire on an injected violation
 const injected: { rule: string; style: StyleLike; platform: 'web' | 'native' }[] = [
@@ -31,7 +31,7 @@ const injected: { rule: string; style: StyleLike; platform: 'web' | 'native' }[]
   { rule: 'native-elevation-readout', platform: 'native', style: { ...clean, layers: [...clean.layers, { id: 'contour-lines', type: 'line' }] } },
 ];
 for (const t of injected) {
-  const rules = validateStyleMin(t.style, registry, { platform: t.platform, app: 'kinx', today: '2026-10-01' }).map((v) => v.rule);
+  const rules = validateStyleMin(t.style, registry, { platform: t.platform, app: 'web-app', today: '2026-10-01' }).map((v) => v.rule);
   expect(rules.includes(t.rule as never), `injected ${t.rule} was NOT detected (rules seen: ${rules.join(',') || 'none'})`);
 }
 

@@ -50,7 +50,7 @@ describe('style-url — provider switch', () => {
 describe('licenses — THIRD_PARTY_NOTICES generation', () => {
   const registry = loadRegistry();
   it('lists exactly the included providers with name, url and attribution; dropped ones are absent', () => {
-    const stack = resolveStack(registry, { app: 'jarvis', usage: 'personal', exposure: 'private', platform: 'web', keys: () => undefined, consents: [] });
+    const stack = resolveStack(registry, { app: 'web-app', usage: 'personal', exposure: 'private', platform: 'web', keys: () => undefined, consents: [] });
     const text = buildNotices(registry, stack);
     expect(text).toMatch(/OpenFreeMap/);
     expect(text).toMatch(/NASA GIBS/);

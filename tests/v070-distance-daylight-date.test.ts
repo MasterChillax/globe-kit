@@ -67,7 +67,7 @@ describe('the black of the low sun', () => {
     expect(alphas(whole)).toEqual([255, 255, 255]);
   });
   const registry = loadRegistry();
-  const { recent } = resolveStack(registry, { app: 'monitor', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom({}) });
+  const { recent } = resolveStack(registry, { app: 'web-app', usage: 'personal', exposure: 'public', platform: 'web', consents: [], keys: keysFrom({}) });
   test('the picture goes through the loader only where a page has one, and only the one that has black in it', () => {
     const [viirs, s30] = recent;
     const tiles = (imagery: typeof recent[number], hasDaylight?: boolean) => recentLayer({ imagery, date: '2026-12-23' }, 'muted', hasDaylight).source.tiles[0]!;

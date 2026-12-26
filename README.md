@@ -1,7 +1,7 @@
 # @masterchillax/globe-kit
 
-기준 지구본(KINX MapLibre 지구본)을 **정책으로** 공유하는 순수 TypeScript 패키지. 렌더러 코드는 없다 — `maplibre-gl` 을 import 하지 않는다.
-앱(KINX·Jarvis 웹 지구본, corea 모바일 스타일)은 여기서 나온 소스·레이어·표기·`dropped[]` 를 그대로 붙인다.
+기준 MapLibre 지구본을 **정책으로** 공유하는 순수 TypeScript 패키지. 렌더러 코드는 없다 — `maplibre-gl` 을 import 하지 않는다.
+앱(웹 지구본, 모바일 스타일)은 여기서 나온 소스·레이어·표기·`dropped[]` 를 그대로 붙인다.
 
 
 ## 무엇을 보장하나
@@ -26,7 +26,7 @@ import { loadRegistry, resolveStack, keysFrom, firstSymbolLayerId, validateStyle
 
 const registry = loadRegistry();            // 번들된 registry/providers.json (fs 없음)
 const stack = resolveStack(registry, {
-  app: 'jarvis', usage: 'personal', exposure: 'private', platform: 'web',
+  app: 'web-app', usage: 'personal', exposure: 'private', platform: 'web',
   // 키는 **명시 맵**으로. Next 는 `process.env.NEXT_PUBLIC_X` 정적 참조만 인라인하므로
   // `name => process.env['NEXT_PUBLIC_' + name]` 는 클라이언트 번들에서 항상 undefined 다.
   keys: keysFrom({ ARCGIS_API_KEY: process.env.NEXT_PUBLIC_ARCGIS_API_KEY, VWORLD_KEY: process.env.NEXT_PUBLIC_VWORLD_KEY }),
@@ -39,20 +39,22 @@ const stack = resolveStack(registry, {
 // stack.dropped → 화면 진단 패널에 그대로 (왜 위성이 없는지 사용자가 본다)
 ```
 
-- `std-overview`(GIBS Blue Marble, 소스 z≤8)는 레이어 `maxzoom: 9`, `std-night`(Black Marble, 소스 z≤8)는 `maxzoom: 10` 으로 나온다 — 그 줌부터 숨어 벡터 지도가 드러난다. 안 그러면 z15 에서 z8 픽셀 하나가 화면을 채워 지도가 반전된 것처럼 보인다(Jarvis 실측).
+- `std-overview`(GIBS Blue Marble, 소스 z≤8)는 레이어 `maxzoom: 9`, `std-night`(Black Marble, 소스 z≤8)는 `maxzoom: 10` 으로 나온다 — 그 줌부터 숨어 벡터 지도가 드러난다. 안 그러면 z15 에서 z8 픽셀 하나가 화면을 채워 지도가 반전된 것처럼 보인다(실측).
 - 위성/야간 래스터가 **실제로 그려지는 동안**(`rasterDrawnAt(layer, map.getZoom())`)은 `fillsAboveAnchor(map.getStyle().layers, anchor)` 가 돌려주는 fill 레이어(OFM dark 의 `building`·aeroway — 첫 symbol 뒤에 오는 불투명 fill)를 `visibility: none` 으로 숨긴다. 안 숨기면 z12+ 도시에서 영상이 검은 블록에 덮인다. 도로선·라벨은 그대로 둔다(하이브리드).
 - **표기**: `AttributionControl` 의 `customAttribution` 에는 `stack.customAttribution`(+ 앱 고유 크레딧)만 넘긴다 — 현 레지스트리에선 빈 배열이다. 래스터 크레딧은 소스 spec 에 실려 MapLibre 가 **켜진 소스만** 표기하고, OpenFreeMap 은 자기 TileJSON 이 표기한다(`attributionInStyle`). `stack.attribution` 전체를 join 하면 OFM 이 두 번, 꺼진 야간·지형 크레딧이 항상 붙는다. `stack.attribution` 은 THIRD_PARTY_NOTICES(`buildNotices`) 용이다.
 - `validateStyleMin` 의 attribution·tileSize 규칙은 **레이어가 실제로 그리는 소스**에만 건다(OFM dark 에는 참조 없는 래스터 소스 `ne2_shaded` 가 있다). 금지 호스트·키 리터럴 규칙은 참조 여부와 무관하게 전 소스에 건다.
 - **백업 스타일**: `stack.styleFallbacks`(현재 `carto-dark-matter`, 키 있을 때만) — 기본 `styleUrl` 은 항상 OpenFreeMap. 앱이 스위치(`NEXT_PUBLIC_BASEMAP_STYLE_URL` 등)로 넘길 땐 `resolveBasemapStyleUrl(registry, override, profile.keys)` 가 키 없는 CARTO 를 거부하고, 키는 요청마다 앱이 붙이며(`keyPlacement: 'request'`), 그 공급자의 `attribution` 을 앱이 직접 표기한다(`customAttribution` 엔 안 들어 있다).
-- **라벨식은 "한국어 먼저"의 완전한 뜻**(v0.2.6, Corea 실측): `labelTextField()` = `name:ko` → **한글 `name`** → `name:latin` → `name`. name:ko 없는 한국 지물(서울 z14 길 5/391·장소 1/203·물 이름 2/11)이 로마자("Yulgok-ro 5-gil")로 나오던 것을 막는다. MapLibre style-spec 으로 유효성·평가를 테스트에서 고정.
+- **라벨식은 "한국어 먼저"의 완전한 뜻**(v0.2.6, 실측): `labelTextField()` = `name:ko` → **한글 `name`** → `name:latin` → `name`. name:ko 없는 한국 지물(서울 z14 길 5/391·장소 1/203·물 이름 2/11)이 로마자("Yulgok-ro 5-gil")로 나오던 것을 막는다. MapLibre style-spec 으로 유효성·평가를 테스트에서 고정.
 - **스타일 URL 스위치 게이트**(v0.2.6): https 만, URL 정규화(소문자 호스트·기본 포트 제거), 키 있는 공급자는 **서브도메인까지** 판정(`tiles.basemaps.cartocdn.com` 도 CARTO → 키 없으면 throw), `{ exposure: 'public' }` 이면 레지스트리에 없는 호스트 거부(처리방침이 수신자를 명시해야 하므로). private 앱은 자체 호스팅 허용(`sourceNotices()` 가 `unregistered-host` 로 알림).
-- **라벨 치환 범위**(v0.2.5, Corea 실측): `localizeLabels` 는 `readsName(text-field)` 인 층만 바꾼다 — `name`·`name:*`·`name_*` 를 읽는 층. OFM dark 의 `highway_name_motorway`(`["to-string",["get","ref"]]`, 고속도로 번호)·화살표·고정 문자열은 그대로.
+- **라벨 치환 범위**(v0.2.5, 실측): `localizeLabels` 는 `readsName(text-field)` 인 층만 바꾼다 — `name`·`name:*`·`name_*` 를 읽는 층. OFM dark 의 `highway_name_motorway`(`["to-string",["get","ref"]]`, 고속도로 번호)·화살표·고정 문자열은 그대로.
 - **바다 이름 paint**(v0.2.5): `seaNameLayerFrom` 은 템플릿 paint 를 물려받지 않는다 — OFM dark 의 `water_name` 은 검정 0.7·halo 0 이라 물 면 위에서 1.16:1(그려지지만 안 보임). 기본은 `SEA_NAME_PAINT_DARK`(#a8b9ac, halo 1 — 물 위 약 8.4:1), `opts.paint` 로 덮어쓴다. 스크린샷으로 확인할 것 — `queryRenderedFeatures` 는 대비를 모른다.
 - **등록 호스트는 서브도메인 포함**(v0.2.5): CARTO 스타일의 소스(`tiles.basemaps.cartocdn.com`)는 `basemaps.cartocdn.com` 등록으로 통과(라벨 경계만, 접미 유사 호스트 `…cartocdn.com.example.net` 은 여전히 `unregistered-host`).
 - **`stack.dropped`**(v0.2.3): 프로필이 못 싣는 공급자만, `{ id, reason, kind, role }`. 백업 스타일(`fallback: true`)은 키가 없어도 여기 안 들어온다 — 진단 줄에 "백업: 키 없음"을 띄울 이유가 없어서. 앱은 `role`(satellite·korea-satellite·…)로 문구를 고른다.
 - **동해 픽스처**: `registry.korea.labelFixtures` 의 동해는 (134.0, 39.5) z5 `water_name` 소스 피처(`name:ko`) 기준이다 — `querySourceFeatures` 로 데이터를, `seaNameLayerFrom` 을 붙인 뒤 `queryRenderedFeatures` 로 표시를 검증한다. 독도는 z9 "독도리"(village).
 - 스크립트·테스트에서 다른 레지스트리 파일을 읽으려면 `import { loadRegistryFile } from '@masterchillax/globe-kit/node'`(node 전용). 레지스트리 JSON 자체는 `@masterchillax/globe-kit/registry` 로도 import 된다.
 - 정적 린트는 **자리표시자 키**로 만든 스택에 건다: `keysFrom({ ARCGIS_API_KEY: '{ARCGIS_API_KEY}', … })`. 실제 키가 든 런타임 URL 은 `key-literal` 에 걸리는 게 맞다(키가 스타일 픽스처에 박히는 걸 막는 규칙).
+
+이 저장소는 공개다. 앱이나 회사의 이름은 예시에도 쓰지 않는다. push 전에 `scripts/check-names.mjs`가 저장소 밖의 목록으로 파일과 커밋 메시지를 본다(켜는 법은 `.githooks/pre-push`).
 
 CI 게이트(앱 쪽): 앱의 실제 프로필로 `resolveStack` 결과 스냅샷을 픽스처와 대조하고, 최종 스타일에 `validateStyleMin(style, registry, { platform, app, today })` 이 0건인지, 그리고 위반을 주입한 사본이 **빨강**인지 둘 다 검사한다.
 

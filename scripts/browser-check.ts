@@ -1,5 +1,5 @@
 /**
- * browser-check.ts — proves the root entry bundles for the browser (kinx #69 / master-jarvis #734: v0.1.x
+ * browser-check.ts — proves the root entry bundles for the browser (v0.1.x
  * re-exported node:fs and every client component importing the kit failed under Turbopack).
  * Positive: `src/index.ts` bundles with platform=browser. Negative control: the same entry plus one
  * node:fs import must FAIL, otherwise this check proves nothing. Exit 1 on either violation.
