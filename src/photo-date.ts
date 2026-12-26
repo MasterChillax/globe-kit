@@ -1,3 +1,4 @@
+import { wrapLng } from './longitude';
 /**
  * The day a satellite photo was taken. Esri writes it down for every place and level (the Citations layer of World Imagery)
  * and answers without a key. Only the date is asked here, never a tile.
@@ -77,7 +78,7 @@ export function startPhotoDate(map: PhotoDateMap, { onChange, request = ask, wai
     const level = photoLevel(map.getZoom());
     if (level <= UNDATED_LEVELS) return onChange(PHOTO_DATE_UNKNOWN);
     const { lng, lat } = map.getCenter();
-    const place = { lng: Math.round(lng / STEP_DEG) * STEP_DEG, lat: Math.round(lat / STEP_DEG) * STEP_DEG };
+    const place = { lng: Math.round(wrapLng(lng) / STEP_DEG) * STEP_DEG, lat: Math.round(lat / STEP_DEG) * STEP_DEG };
     const key = `${place.lng.toFixed(2)} ${place.lat.toFixed(2)}`;
     const found = known.get(key);
     if (found) return onChange(photoDateCaption(photoDateAt(found, level)));

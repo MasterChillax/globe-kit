@@ -18,7 +18,7 @@ export const middleOf = (places: readonly Spot[]): Spot => {
 /** The disc of a group and a little air around it. */
 export const GROUP_PX = 36;
 export interface GroupPlace extends Spot { state: 'live' | 'record' }
-export interface OrderPlace extends Spot { /** ringOrder() of the order. */ order: number; tone: string; isLikely: boolean }
+export interface OrderPlace extends Spot { /** ringOrder() of the order. */ order: number; /** RINGS[ring].color of the order. PlaceLook.tone will not do: at an own place it is the green of the inner ring. */ tone: string; isLikely: boolean }
 /** The orders that lie under a disc, told by a small number at its lower right. */
 export interface GroupMore<O extends OrderPlace = OrderPlace> { count: number; /** Leave these out of the small rings of afar, or they are told twice. */ orders: readonly O[]; /** Of the one highest in rank, and so is the colour. */ order: number; tone: string; hasLikely: boolean }
 export interface PlaceGroup<P extends GroupPlace, O extends OrderPlace = OrderPlace> extends Spot { state: P['state']; members: readonly P[]; more: GroupMore<O> | null }

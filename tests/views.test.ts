@@ -7,10 +7,12 @@ const ground = new Array(64).fill([60, 80, 50, 255]).flat();
 
 function fakeMap(zoom: number) {
   const at = { lng: 129, lat: 35, zoom }; const layers = [{ id: 'water', type: 'fill' }, { id: 'names', type: 'symbol' }]; const sources = new Map<string, { tiles: string[] }>(); let moved = () => {}; let isGone = false;
+  const alive = (): void => { if (isGone) throw new TypeError('the map is gone'); };
   const map: RecentMap = {
+    // As MapLibre does: a map that is gone has no style to change.
     getCenter: () => at, getZoom: () => at.zoom, getStyle: () => (isGone ? undefined : { layers }), getLayer: (id) => layers.find((l) => l.id === id), getSource: (id) => sources.get(id),
-    addSource: (id, source) => { sources.set(id, source); }, addLayer: (layer, before) => { layers.splice(layers.findIndex((l) => l.id === before), 0, layer); },
-    removeLayer: (id) => { layers.splice(layers.findIndex((l) => l.id === id), 1); }, removeSource: (id) => { sources.delete(id); }, on: (_, l) => { moved = l; }, off: () => { moved = () => {}; },
+    addSource: (id, source) => { alive(); sources.set(id, source); }, addLayer: (layer, before) => { alive(); layers.splice(layers.findIndex((l) => l.id === before), 0, layer); },
+    removeLayer: (id) => { alive(); layers.splice(layers.findIndex((l) => l.id === id), 1); }, removeSource: (id) => { alive(); sources.delete(id); }, on: (_, l) => { moved = l; }, off: () => { moved = () => {}; },
   };
   return { map, layers, sources, move: (to: Partial<typeof at>) => { Object.assign(at, to); moved(); }, close: () => { isGone = true; } };
 }
@@ -37,6 +39,9 @@ describe('a view that cannot be picked', () => {
     expect(viewBlocked(all, 'korea', korea)).toBeNull();
     expect(viewBlocked(all, 'korea', gulf)).toBe('한국 안에서만');
     expect(viewBlocked(all, 'korea', { west: 100, south: 0, east: 127, north: 36 })).toBeNull();
+    // Over the Pacific, after a turn of the globe, and across the date line.
+    for (const [west, east] of [[-260, -80], [486, 490], [120, 240]] as const) expect(viewBlocked(all, 'korea', { ...korea, west, east })).toBeNull();
+    expect(viewBlocked(all, 'korea', { ...korea, west: -170, east: -60 })).toBe('한국 안에서만');
     for (const id of ['auto', 'satellite', 'dark', 'night'] as const) expect(viewBlocked(all, id, gulf)).toBeNull();
   });
   test('without a key says so, and the automatic and the dark one are always there', () => {
@@ -75,5 +80,23 @@ describe('the daily pictures over the ground', () => {
   test('leave nothing behind, and do not touch a map that is gone', async () => {
     const { recent, layers, sources } = start(12); await settled(); recent.stop(); expect(layers.map((l) => l.id)).toEqual(['water', 'names']); expect(sources.size).toBe(0);
     const gone = start(12); await settled(); gone.close(); expect(() => gone.recent.stop()).not.toThrow();
+    const early = start(12); early.close(); await settled(); expect(early.states.map((s) => s.status)).toEqual(['looking']);
+  });
+  test('the first of two questions about one place may fail late: the second one counts', async () => {
+    const asks: { fail: () => void; answer: () => void }[] = [];
+    const { move, last } = start(12, { text: () => new Promise((done, lost) => asks.push({ fail: () => lost(new Error('offline')), answer: () => done(dates) })), pixels: async () => ground });
+    const first = asks.splice(0); move({ lng: 50, lat: 27 }); asks.splice(0); move({ lng: 129, lat: 35 });
+    first.forEach((a) => a.fail()); await settled(); expect(last().status).toBe('looking');
+    for (let round = 0; round < 5; round += 1) { asks.splice(0).forEach((a) => a.answer()); await settled(); }
+    expect(last().status).toBe('drawn');
+  });
+  test('while the closer picture is looked for, the farther one is not called it', async () => {
+    let isHeld = false; const { move, last, states } = start(6, { text: async () => dates, pixels: () => (isHeld ? new Promise(() => {}) : Promise.resolve(ground)) }); await settled(); expect(last().status).toBe('drawn');
+    isHeld = true; move({ zoom: 12 }); const before = states.length; move({ zoom: 12.2 }); await settled();
+    expect([states.length, last().status]).toEqual([before, 'looking']);
+  });
+  test('ask for the same place after a turn of the globe to the west', async () => {
+    let asks = 0; const { move } = start(12, { text: async () => { asks += 1; return dates; }, pixels: async () => ground }); await settled(); const before = asks;
+    move({ lng: 129 - 720 }); await settled(); expect(asks).toBe(before);
   });
 });

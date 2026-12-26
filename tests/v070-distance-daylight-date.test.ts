@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { expression, latest } from '@maplibre/maplibre-gl-style-spec';
 import { keysFrom, loadRegistry, photoDateAt, photoDateCaption, photoDateUrl, photoLevel, pipePaint, PHOTO_DATE_UNKNOWN, recentCaption, recentLayer, resolveStack, shipOpacity, shipShareAt, citationsFrom, startPhotoDate, validateStyleMin, type PhotoDateMap } from '../src/index';
-import { clearDark, darkFrom, darkSide, sunLatitude } from '../src/daylight';
+import { clearDark, darkFrom, darkSides, sunLatitude } from '../src/daylight';
 
 const spec = latest as unknown as Record<string, Record<string, never>>;
 function valueAt(name: 'line-width' | 'line-opacity' | 'icon-opacity', value: unknown, zoom: number, properties = {}): number {
@@ -48,8 +48,12 @@ describe('the black of the low sun', () => {
     expect(darkFrom('2026-03-21')).toBeNull();
   });
   test('is looked for only in tiles that reach that far', () => {
-    expect([darkSide('2026-12-23', 3, 1), darkSide('2026-12-23', 3, 2), darkSide('2026-12-23', 3, 3), darkSide('2026-12-23', 3, 7)]).toEqual(['north', 'north', null, null]);
-    expect([darkSide('2026-06-21', 3, 0), darkSide('2026-06-21', 3, 6)]).toEqual([null, 'south']);
+    expect([1, 2, 3, 7].map((y) => darkSides('2026-12-23', 3, y))).toEqual([['north'], ['north'], [], []]);
+    expect([0, 6].map((y) => darkSides('2026-06-21', 3, y))).toEqual([[], ['south']]);
+  });
+  test('near the equinox comes from both poles', () => {
+    expect([0, 4, 7].map((y) => darkSides('2026-03-21', 3, y))).toEqual([['north'], [], ['south']]);
+    expect(darkSides('2026-03-21', 0, 0)).toEqual(['north', 'south']);
   });
   const column = (...levels: number[]) => new Uint8ClampedArray(levels.flatMap((v) => [v, v, v, 255]));
   const alphas = (rgba: Uint8ClampedArray) => [...rgba].filter((_, i) => i % 4 === 3);
@@ -114,6 +118,9 @@ describe('the day of the photo', () => {
     await vi.runAllTimersAsync();
     expect([request.mock.calls.length, said.at(-1)]).toEqual([1, '위성 사진 촬영 2025-12-22 · Vantor']);
     view.lng = 128.802; moved();
+    await vi.runAllTimersAsync();
+    // The same place after a turn of the globe.
+    view.lng = 128.802 - 360; moved();
     await vi.runAllTimersAsync();
     expect(request).toHaveBeenCalledTimes(1);
     request.mockRejectedValueOnce(new Error('offline'));

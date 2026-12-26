@@ -18,11 +18,10 @@ export function sunLatitude(date: string): number {
 const LOW_SUN = { looked: 68, north: 79, south: 76 } as const;
 const latitudeAt = (y: number, z: number): number => Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) / DEG;
 
-/** From which side the black comes into this tile, or null when the sun stood high enough over all of it. */
-export function darkSide(date: string, z: number, y: number): 'north' | 'south' | null {
+/** From which sides the black comes into this tile: none when the sun stood high enough over all of it, both near the equinox where one tile holds both poles. */
+export function darkSides(date: string, z: number, y: number): ('north' | 'south')[] {
   const sun = sunLatitude(date);
-  if (sun < 0) return latitudeAt(y, z) - sun > LOW_SUN.looked ? 'north' : null;
-  return sun - latitudeAt(y + 1, z) > LOW_SUN.looked ? 'south' : null;
+  return [...(latitudeAt(y, z) - sun > LOW_SUN.looked ? ['north' as const] : []), ...(sun - latitudeAt(y + 1, z) > LOW_SUN.looked ? ['south' as const] : [])];
 }
 
 /** The sum of the three colours. JPEG leaves a shimmer in the black beside the picture; without room for it, spikes stay. */
@@ -69,14 +68,14 @@ export const loadDaylight: DaylightLoader = async ({ url }, abort) => {
   const answer = await fetch(real, { signal: abort.signal });
   if (!answer.ok) throw new Error(`NASA GIBS HTTP ${answer.status}`);
   const [, date, z, y] = TILE.exec(real) ?? [];
-  const side = date ? darkSide(date, Number(z), Number(y)) : null;
-  if (!side) return { data: await answer.arrayBuffer() };
+  const sides = date ? darkSides(date, Number(z), Number(y)) : [];
+  if (sides.length === 0) return { data: await answer.arrayBuffer() };
   const bitmap = await createImageBitmap(await answer.blob());
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   context.drawImage(bitmap, 0, 0);
   bitmap.close();
   const picture = context.getImageData(0, 0, canvas.width, canvas.height);
-  clearDark(picture.data, canvas.width, side);
+  for (const side of sides) clearDark(picture.data, canvas.width, side);
   return { data: await createImageBitmap(picture) };
 };
