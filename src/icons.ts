@@ -146,6 +146,7 @@ export function buildPaint(route: Route, color: string = ROUTES[route].color): {
     case 'ticks': return { paint: { 'line-color': color, 'line-width': 7, 'line-dasharray': [0.2, 3.4] }, cap: 'butt' };
     case 'beads': return { paint: { 'line-color': color, 'line-width': 5, 'line-dasharray': [0.01, 6] }, cap: 'round' };
     case 'double': return { paint: { 'line-color': MARK_EDGE, 'line-width': 1.2 }, cap: 'butt' };
+    case 'band': return { paint: { 'line-color': color, 'line-width': 11, 'line-opacity': 0.28 }, cap: 'butt' };
     default: return null;
   }
 }
@@ -238,7 +239,7 @@ export function routeSvg(route: Route, stage: Stage = 'running', { rank, badge }
       default: return line(MARK_EDGE, 6.2) + line(color, 3.6, broken);
     }
   })();
-  return drawn + (badge ? badgeParts(badge, '#ffffff').map(partSvg).join('') : '');
+  return drawn + (badge ? badgeParts(badge, stage === 'resting' ? RESTING : '#ffffff').map(partSvg).join('') : '');
 }
 
 /** Of five steps, how many are reached: for a scale, which is no kind of thing and so has no picture. */
